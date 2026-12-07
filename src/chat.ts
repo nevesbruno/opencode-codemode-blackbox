@@ -174,11 +174,8 @@ export async function chatWithSpecialist(input: ChatRequest, options: ChatOption
 
     const main = await callDeepSeek(messages, key, options, true, 1200)
     usage = { input: usage.input + main.usage.input, output: usage.output + main.usage.output }
-    return {
-      ...parseChatResponse(main.content, usage),
-      summary: prepared.summary,
-      usage,
-    }
+    const parsed = parseChatResponse(main.content, usage)
+    return { ...parsed, ...(prepared.summary ? { summary: prepared.summary } : {}), usage }
   } catch (error) {
     return { error: error instanceof ChatFailure ? error.message : "Falha ao falar com o especialista." }
   }

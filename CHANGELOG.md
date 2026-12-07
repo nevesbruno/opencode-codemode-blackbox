@@ -1,3 +1,6 @@
+## 0.3.2
+- Corrige o RPC de triagem que devolvia 500 quando nao havia resumo de conversa.
+
 # Changelog
 
 ## 0.3.1
