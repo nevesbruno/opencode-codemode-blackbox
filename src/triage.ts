@@ -90,6 +90,11 @@ export function buildDossier(input: DossierInput): string {
   const output = truncateWithMarker(run.output, OUTPUT_LIMIT)
 
   return [
+    "FATOS IMUTÁVEIS",
+    `runID: ${run.id}`,
+    `chamadas: ${run.calls}`,
+    `ferramentas: ${tools}`,
+    "",
     "SESSÃO",
     `id: ${session.id}`,
     `título: ${session.title}`,

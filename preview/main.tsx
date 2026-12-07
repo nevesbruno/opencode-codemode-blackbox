@@ -37,6 +37,8 @@ const data =
   Number.isFinite(limit) && limit > 0 ? { ...source, runs: source.runs.slice(0, limit) } : source
 window.__bbRuns = data.runs
 const chatError = params.get("chaterror")
+const realChat = params.get("real") === "1"
+const chatEndpoint = params.get("chat") ?? "http://127.0.0.1:9731/chat"
 
 const mockChat = async (input: { history: ChatMessage[] }): Promise<ChatResult> => {
   window.__bbChatCalls = (window.__bbChatCalls ?? 0) + 1
@@ -66,6 +68,28 @@ const mockChat = async (input: { history: ChatMessage[] }): Promise<ChatResult> 
     usage: { input: 980, output: 180 },
   }
 }
+
+const realSpecialist = async (input: {
+  sessionID: string
+  runID: string
+  history: ChatMessage[]
+  summary?: string
+}): Promise<ChatResult> => {
+  window.__bbChatCalls = (window.__bbChatCalls ?? 0) + 1
+  try {
+    const response = await fetch(chatEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    })
+    if (!response.ok) return { error: `especialista respondeu ${response.status}` }
+    return (await response.json()) as ChatResult
+  } catch {
+    return { error: "especialista indisponível" }
+  }
+}
+
+const specialistChat = realChat ? realSpecialist : mockChat
 
 const PANEL_METRIC: Record<string, MetricId> = {
   exec: "exec",
@@ -195,7 +219,7 @@ render(
                 : undefined
             }
             load={loadPanel}
-            chat={mockChat}
+            chat={specialistChat}
             openExternal={(url) => {
               window.__bbOpenExternal = url
             }}

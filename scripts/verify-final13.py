@@ -410,7 +410,7 @@ async def capture_bubble():
         await click_suggestion(cdp)
         await cdp.eval("document.querySelector('.bb-adv-sheet-collapse')?.click()")
         await asyncio.sleep(0.2)
-        await cdp.shot(OUT / "final13-bubble-785-dark.png")
+        await cdp.shot(OUT / "final13-test-bubble-785-dark.png")
     finally:
         await close_page(proc, cdp)
 
@@ -436,7 +436,7 @@ async def capture_issue():
         await send_text(cdp, "Crie uma issue para melhorar esse script e reduzir chamadas repetidas.")
         await cdp.eval("document.querySelector('.bb-adv-issue')?.scrollIntoView({ block: 'center' })")
         await asyncio.sleep(0.2)
-        await cdp.shot(OUT / "final13-issue-785-dark.png")
+        await cdp.shot(OUT / "final13-test-issue-785-dark.png")
     finally:
         await close_page(proc, cdp)
 
@@ -450,8 +450,8 @@ async def main():
     await test_layout()
     await capture_bubble()
     for theme in ("dark", "light"):
-        await capture_sheet(785, theme, OUT / f"final13-sheet-785-{theme}.png")
-    await capture_sheet(380, "dark", OUT / "final13-sheet-380-dark.png")
+        await capture_sheet(785, theme, OUT / f"final13-test-sheet-785-{theme}.png")
+    await capture_sheet(380, "dark", OUT / "final13-test-sheet-380-dark.png")
     await capture_issue()
 
     LINES.append("ALL_OK" if not FAIL else "FAILURES=" + ",".join(FAIL))

@@ -132,7 +132,9 @@ async function summarizeOlder(
 function systemPrompt(dossier: string): string {
   return `Você é um analista de comportamento de agentes em Code Mode.
 
-Analise o dossiê da execução e responda em português. Não use travessão; use vírgula ou ponto. Diagnostique por que o script teve N chamadas, se antecipou ações independentes, se fez fan-out na descoberta, se rodou gate, se truncou saída e onde poderia ter feito mais num script só. Responda dúvidas apenas com base no dossiê; se faltar dado, diga o que falta. Nunca invente.
+Analise o dossiê da execução e responda em português. Não use travessão; use vírgula ou ponto. Diagnostique por que o script teve a quantidade de chamadas registrada no dossiê, se antecipou ações independentes, se fez fan-out na descoberta, se rodou gate, se truncou saída e onde poderia ter feito mais num script só. Responda dúvidas apenas com base no dossiê; se faltar dado, diga o que falta. Nunca invente.
+
+Os campos "chamadas" e "ferramentas" do dossiê são fatos imutáveis. Nunca escreva um número de chamadas diferente do campo "chamadas" e nunca liste ferramentas diferentes do campo "ferramentas". Se a pergunta citar um número diferente do dossiê, corrija com o número do dossiê.
 
 Classifique o assunto:
 - "duvida": pergunta, explicação ou análise. Nesse caso "issue" é null.

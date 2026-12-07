@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Dossiê com bloco de fatos imutáveis para chamadas e ferramentas.
+- Prompt corrige números divergentes da pergunta e não contradiz o dossiê.
+- Caminho de captura real no preview, mantendo o mock apenas nos testes.
+
 ## 0.3.0
 
 - Triagem em bolha flutuante no detalhe, com folha arrastável de 380x520.
