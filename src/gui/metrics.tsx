@@ -2,6 +2,7 @@ import { For, Show, createMemo, createSignal, onCleanup, onMount, type Accessor 
 import type { InspectResult, InspectRun } from "../rpc"
 import { formatAverage, formatBytes, formatClock, formatHourMinute, formatMs, formatPercent, compactCount } from "./format"
 import { ChevronIcon, CloseIcon } from "./icons"
+import { buildIssueUrl, suggestionsForRun, type ChatIssue, type ChatKind, type ChatMessage, type ChatResult } from "../triage"
 import {
   average,
   callBuckets,
@@ -34,6 +35,8 @@ interface MetricsPanelProps {
   onRefresh?: () => Promise<void> | void
   fetching?: Accessor<boolean>
   onRenderTime?: (ms: number) => void
+  chat?: (input: { sessionID: string; runID: string; history: ChatMessage[]; summary?: string }) => Promise<ChatResult>
+  openExternal?: (url: string) => void
 }
 
 type ListOrigin =
@@ -548,6 +551,9 @@ export function MetricsPanel(props: MetricsPanelProps) {
                         onBack={backFromDetail}
                         onPrev={() => moveDetail(-1)}
                         onNext={() => moveDetail(1)}
+                        sessionID={props.data()?.session.id ?? ""}
+                        chat={props.chat}
+                        openExternal={props.openExternal}
                       />
                     )}
                   </Show>
@@ -1038,6 +1044,13 @@ function RunListView(props: {
   )
 }
 
+type TriageEntry = {
+  role: "user" | "assistant"
+  content: string
+  kind?: ChatKind
+  issue?: ChatIssue | null
+}
+
 function RunDetailView(props: {
   run: InspectRun
   index: number
@@ -1048,12 +1061,105 @@ function RunDetailView(props: {
   onBack: () => void
   onPrev: () => void
   onNext: () => void
+  sessionID: string
+  chat?: (input: { sessionID: string; runID: string; history: ChatMessage[]; summary?: string }) => Promise<ChatResult>
+  openExternal?: (url: string) => void
 }) {
   const scriptKey = () => `${props.run.id}:script`
   const outputKey = () => `${props.run.id}:output`
+  const [messages, setMessages] = createSignal<TriageEntry[]>([])
+  const [summary, setSummary] = createSignal("")
+  const [input, setInput] = createSignal("")
+  const [busy, setBusy] = createSignal(false)
+  const [error, setError] = createSignal("")
+  const [lastText, setLastText] = createSignal("")
+  const [triageOpen, setTriageOpen] = createSignal(false)
+  const suggestions = createMemo(() => suggestionsForRun(props.run))
+  let request = 0
+  let inputRef: HTMLTextAreaElement | undefined
+
+  const contextChip = () =>
+    `execução + ${messages().length} ${messages().length === 1 ? "mensagem" : "mensagens"}`
+
+  const reset = () => {
+    request += 1
+    setMessages([])
+    setSummary("")
+    setInput("")
+    setBusy(false)
+    setError("")
+    setLastText("")
+  }
+
+  const send = async (text: string, appendUser = true) => {
+    const clean = text.trim()
+    if (!clean || busy()) return
+    if (!props.chat) {
+      setError("Especialista indisponível.")
+      return
+    }
+    const next = appendUser ? [...messages(), { role: "user" as const, content: clean }] : messages()
+    if (appendUser) setMessages(next)
+    setInput("")
+    setError("")
+    setLastText(clean)
+    setBusy(true)
+    const ticket = ++request
+    const history = (summary() ? next.slice(-8) : next).map((message) => ({
+      role: message.role,
+      content: message.content,
+    }))
+    try {
+      const result = await props.chat({
+        sessionID: props.sessionID,
+        runID: props.run.id,
+        history,
+        summary: summary() || undefined,
+      })
+      if (ticket !== request) return
+      if (result.error) {
+        setError(result.error)
+        setBusy(false)
+        return
+      }
+      if (typeof result.reply !== "string" || !result.reply.trim()) {
+        setError("O especialista não devolveu uma resposta.")
+        setBusy(false)
+        return
+      }
+      setMessages([
+        ...next,
+        {
+          role: "assistant",
+          content: result.reply,
+          kind: result.kind === "pedido" ? "pedido" : "duvida",
+          issue: result.issue ?? null,
+        },
+      ])
+      if (result.summary) setSummary(result.summary)
+      setBusy(false)
+    } catch {
+      if (ticket !== request) return
+      setError("Falha ao falar com o especialista.")
+      setBusy(false)
+    }
+  }
+
+  const cancel = () => {
+    request += 1
+    setBusy(false)
+  }
+
+  const toggleTriage = () => {
+    const next = !triageOpen()
+    setTriageOpen(next)
+    if (next) requestAnimationFrame(() => inputRef?.focus())
+  }
+
   return (
     <div
       class="bb-adv-view bb-adv-detail"
+      classList={{ "bb-adv-detail--triage": triageOpen() }}
       data-detail-run={props.run.id}
       data-detail-calls={props.run.calls}
       data-detail-created={props.run.created}
@@ -1062,6 +1168,17 @@ function RunDetailView(props: {
       <div class="bb-adv-view-head">
         <button type="button" class="bb-adv-back" onClick={props.onBack}>
           ← lista
+        </button>
+        <button
+          type="button"
+          class="bb-adv-back bb-adv-triage-toggle"
+          aria-expanded={triageOpen()}
+          onClick={toggleTriage}
+        >
+          triagem
+          <Show when={messages().length > 0}>
+            <span class="bb-adv-triage-count">{messages().length}</span>
+          </Show>
         </button>
         <div class="bb-adv-pager">
           <button type="button" class="bb-adv-back" disabled={props.index <= 0} onClick={props.onPrev}>
@@ -1081,78 +1198,199 @@ function RunDetailView(props: {
         </div>
       </div>
 
-      <h3 class="bb-adv-detail-title">{props.run.label}</h3>
-      <div class="bb-adv-detail-facts">
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">hora</span>
-          <span class="bb-adv-fact-value">{formatClock(props.run.created)}</span>
+      <div class="bb-adv-detail-columns">
+        <div class="bb-adv-detail-main">
+          <h3 class="bb-adv-detail-title">{props.run.label}</h3>
+          <div class="bb-adv-detail-facts">
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">hora</span>
+              <span class="bb-adv-fact-value">{formatClock(props.run.created)}</span>
+            </div>
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">chamadas</span>
+              <span class="bb-adv-fact-value">{compactCount(props.run.calls)}</span>
+            </div>
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">loops</span>
+              <span class="bb-adv-fact-value">{compactCount(props.run.loops)}</span>
+            </div>
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">paralelo</span>
+              <span class="bb-adv-fact-value">{props.run.parallel ? "sim" : "não"}</span>
+            </div>
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">gate</span>
+              <span class="bb-adv-fact-value">{props.run.gate ? "sim" : "não"}</span>
+            </div>
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">bytes</span>
+              <span class="bb-adv-fact-value">{formatBytes(props.run.bytesOut)}</span>
+            </div>
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">duração</span>
+              <span class="bb-adv-fact-value">{formatMs(props.run.ms)}</span>
+            </div>
+            <div class="bb-adv-fact">
+              <span class="bb-adv-fact-label">status</span>
+              <span
+                class="bb-adv-fact-value"
+                classList={{ "bb-adv-error-ink": props.run.status === "error" }}
+              >
+                {props.run.status}
+              </span>
+            </div>
+          </div>
+
+          <Show when={props.run.error}>
+            <p class="bb-adv-detail-error">{props.run.error}</p>
+          </Show>
+
+          <section class="bb-adv-detail-pane">
+            <header class="bb-adv-detail-pane-head">
+              <span class="bb-adv-detail-pane-title">script</span>
+              <button
+                type="button"
+                class="bb-adv-copy"
+                onClick={() => props.onCopy(scriptKey(), props.run.script)}
+              >
+                {props.copied === scriptKey() ? "copiado" : "copiar"}
+              </button>
+            </header>
+            <pre class="bb-adv-detail-pre">{props.run.script || "sem script"}</pre>
+          </section>
+
+          <section class="bb-adv-detail-pane">
+            <header class="bb-adv-detail-pane-head">
+              <span class="bb-adv-detail-pane-title">saída</span>
+              <button
+                type="button"
+                class="bb-adv-copy"
+                onClick={() => props.onCopy(outputKey(), props.run.output)}
+              >
+                {props.copied === outputKey() ? "copiado" : "copiar"}
+              </button>
+            </header>
+            <pre class="bb-adv-detail-pre">{props.run.output || "sem saída"}</pre>
+          </section>
         </div>
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">chamadas</span>
-          <span class="bb-adv-fact-value">{compactCount(props.run.calls)}</span>
-        </div>
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">loops</span>
-          <span class="bb-adv-fact-value">{compactCount(props.run.loops)}</span>
-        </div>
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">paralelo</span>
-          <span class="bb-adv-fact-value">{props.run.parallel ? "sim" : "não"}</span>
-        </div>
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">gate</span>
-          <span class="bb-adv-fact-value">{props.run.gate ? "sim" : "não"}</span>
-        </div>
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">bytes</span>
-          <span class="bb-adv-fact-value">{formatBytes(props.run.bytesOut)}</span>
-        </div>
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">duração</span>
-          <span class="bb-adv-fact-value">{formatMs(props.run.ms)}</span>
-        </div>
-        <div class="bb-adv-fact">
-          <span class="bb-adv-fact-label">status</span>
-          <span
-            class="bb-adv-fact-value"
-            classList={{ "bb-adv-error-ink": props.run.status === "error" }}
-          >
-            {props.run.status}
-          </span>
-        </div>
+
+        <aside class="bb-adv-triage" aria-label="triagem da execução">
+          <header class="bb-adv-triage-head">
+            <span class="bb-adv-triage-kicker">ESPECIALISTA · CODE MODE</span>
+            <span class="bb-adv-triage-chip">{contextChip()}</span>
+            <button type="button" class="bb-adv-copy" onClick={reset}>
+              reiniciar
+            </button>
+          </header>
+
+          <div class="bb-adv-triage-log">
+            <Show when={messages().length === 0}>
+              <div class="bb-adv-triage-empty">
+                <p class="bb-adv-triage-empty-title">Pergunte sobre esta execução</p>
+                <p class="bb-adv-triage-empty-copy">
+                  O especialista lê o dossiê do execute e responde sem inventar.
+                </p>
+                <div class="bb-adv-triage-suggestions">
+                  <For each={suggestions()}>
+                    {(question) => (
+                      <button
+                        type="button"
+                        class="bb-adv-suggestion"
+                        onClick={() => void send(question)}
+                      >
+                        {question}
+                      </button>
+                    )}
+                  </For>
+                </div>
+              </div>
+            </Show>
+
+            <For each={messages()}>
+              {(entry) => (
+                <div
+                  class="bb-adv-msg"
+                  classList={{ "bb-adv-msg--user": entry.role === "user" }}
+                >
+                  <span class="bb-adv-msg-role">
+                    {entry.role === "user" ? "você" : "especialista"}
+                  </span>
+                  <Show when={entry.role === "assistant" && entry.kind}>
+                    <span class="bb-adv-triage-kind" data-kind={entry.kind}>
+                      {entry.kind === "pedido" ? "PEDIDO" : "DÚVIDA"}
+                    </span>
+                  </Show>
+                  <div class="bb-adv-msg-body">{entry.content}</div>
+                  <Show when={entry.issue}>
+                    {(issue) => (
+                      <div class="bb-adv-issue">
+                        <div class="bb-adv-issue-head">
+                          <span class="bb-adv-issue-title">{issue().title}</span>
+                          <span class="bb-adv-issue-label">{issue().label}</span>
+                        </div>
+                        <button
+                          type="button"
+                          class="bb-adv-copy"
+                          disabled={!props.openExternal}
+                          onClick={() => {
+                            if (props.openExternal) props.openExternal(buildIssueUrl(issue()))
+                          }}
+                        >
+                          abrir issue
+                        </button>
+                      </div>
+                    )}
+                  </Show>
+                </div>
+              )}
+            </For>
+
+            <Show when={busy()}>
+              <div class="bb-adv-triage-thinking">
+                <span>pensando</span>
+                <button type="button" class="bb-adv-copy" onClick={cancel}>
+                  cancelar
+                </button>
+              </div>
+            </Show>
+
+            <Show when={error()}>
+              <div class="bb-adv-triage-error">
+                <span>{error()}</span>
+                <button type="button" class="bb-adv-copy" onClick={() => void send(lastText(), false)}>
+                  tentar de novo
+                </button>
+              </div>
+            </Show>
+          </div>
+
+          <div class="bb-adv-triage-compose">
+            <textarea
+              ref={inputRef}
+              class="bb-adv-triage-input"
+              rows="2"
+              value={input()}
+              placeholder="pergunte sobre esta execução"
+              aria-label="mensagem para o especialista"
+              onInput={(event) => setInput(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault()
+                  void send(input())
+                }
+              }}
+            />
+            <button
+              type="button"
+              class="bb-adv-copy bb-adv-triage-send"
+              disabled={busy() || !input().trim()}
+              onClick={() => void send(input())}
+            >
+              enviar
+            </button>
+          </div>
+        </aside>
       </div>
-
-      <Show when={props.run.error}>
-        <p class="bb-adv-detail-error">{props.run.error}</p>
-      </Show>
-
-      <section class="bb-adv-detail-pane">
-        <header class="bb-adv-detail-pane-head">
-          <span class="bb-adv-detail-pane-title">script</span>
-          <button
-            type="button"
-            class="bb-adv-copy"
-            onClick={() => props.onCopy(scriptKey(), props.run.script)}
-          >
-            {props.copied === scriptKey() ? "copiado" : "copiar"}
-          </button>
-        </header>
-        <pre class="bb-adv-detail-pre">{props.run.script || "sem script"}</pre>
-      </section>
-
-      <section class="bb-adv-detail-pane">
-        <header class="bb-adv-detail-pane-head">
-          <span class="bb-adv-detail-pane-title">saída</span>
-          <button
-            type="button"
-            class="bb-adv-copy"
-            onClick={() => props.onCopy(outputKey(), props.run.output)}
-          >
-            {props.copied === outputKey() ? "copiado" : "copiar"}
-          </button>
-        </header>
-        <pre class="bb-adv-detail-pre">{props.run.output || "sem saída"}</pre>
-      </section>
     </div>
   )
 }

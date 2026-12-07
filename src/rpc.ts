@@ -76,6 +76,35 @@ export type InspectRun = typeof Run.Type
 export type InspectTotals = typeof Totals.Type
 export type InspectChild = typeof Child.Type
 
+const ChatRole = Schema.Union([Schema.Literal("user"), Schema.Literal("assistant")])
+const ChatKind = Schema.Union([Schema.Literal("duvida"), Schema.Literal("pedido")])
+const IssueLabel = Schema.Union([Schema.Literal("feature"), Schema.Literal("correcao"), Schema.Literal("bug")])
+
+const ChatMessage = Schema.Struct({
+  role: ChatRole,
+  content: Schema.String,
+})
+
+const ChatIssue = Schema.Struct({
+  title: Schema.String,
+  body: Schema.String,
+  label: IssueLabel,
+})
+
+const ChatUsage = Schema.Struct({
+  input: Schema.Number,
+  output: Schema.Number,
+})
+
+const ChatOutput = Schema.Struct({
+  reply: Schema.optionalKey(Schema.String),
+  kind: Schema.optionalKey(ChatKind),
+  issue: Schema.optionalKey(Schema.NullOr(ChatIssue)),
+  summary: Schema.optionalKey(Schema.String),
+  usage: Schema.optionalKey(ChatUsage),
+  error: Schema.optionalKey(Schema.String),
+})
+
 export const CodemodePanel = Rpc.define({
   id: "codemode-panel",
   methods: {
@@ -91,6 +120,17 @@ export const CodemodePanel = Rpc.define({
         db_missing: Schema.toStandardSchemaV1(Schema.Struct({ path: Schema.String })),
         session_not_found: Schema.toStandardSchemaV1(Schema.Struct({ sessionID: Schema.String })),
       },
+    },
+    chat: {
+      input: Schema.toStandardSchemaV1(
+        Schema.Struct({
+          sessionID: Schema.String,
+          runID: Schema.String,
+          history: Schema.Array(ChatMessage),
+          summary: Schema.optionalKey(Schema.String),
+        }),
+      ),
+      output: Schema.toStandardSchemaV1(ChatOutput),
     },
   },
   events: {},

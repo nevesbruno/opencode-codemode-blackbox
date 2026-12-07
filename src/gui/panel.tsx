@@ -14,6 +14,7 @@ import { formatAge, formatAverage, formatBytes, formatBytesParts, formatClock, f
 import { CheckIcon, ChevronIcon, CopyIcon, PauseIcon, PlayIcon, RefreshIcon } from "./icons"
 import { latestAverage } from "./metrics-model"
 import { MetricsPanel, type MetricId, type MetricsSection } from "./metrics"
+import type { ChatMessage, ChatResult } from "../triage"
 import { Tape } from "./tape"
 
 export type Filter = "all" | "single" | "errors"
@@ -26,6 +27,8 @@ interface BlackboxProps {
   initialFilter?: Filter
   initialChildrenOpen?: boolean
   onRenderTime?: (ms: number) => void
+  chat?: (input: { sessionID: string; runID: string; history: ChatMessage[]; summary?: string }) => Promise<ChatResult>
+  openExternal?: (url: string) => void
 }
 
 const LIMIT = 120
@@ -1035,6 +1038,8 @@ export function Blackbox(props: BlackboxProps) {
             onRefresh={refresh}
             fetching={fetching}
             onClose={closeMetrics}
+            chat={props.chat}
+            openExternal={props.openExternal}
           />
         )}
       </Show>

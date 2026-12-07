@@ -35,6 +35,8 @@ export default Plugin.define({
           <Blackbox
             sessionID={sessionID}
             load={(input) => ctx.client.rpc(CodemodePanel).inspect(input)}
+            chat={(input) => ctx.client.rpc(CodemodePanel).chat(input)}
+            openExternal={(url) => ctx.system.openExternal(url)}
           />
         )
       },

@@ -1,5 +1,6 @@
 import { Plugin } from "@opencode/plugin"
 import { inspectSession } from "./inspect"
+import { chatWithSpecialist } from "./chat"
 import { CodemodePanel } from "./rpc"
 
 export default Plugin.define({
@@ -17,6 +18,7 @@ export default Plugin.define({
           sessionID: result.error.sessionID,
         })
       },
+      chat: async (input) => chatWithSpecialist(input),
     })
   },
 })

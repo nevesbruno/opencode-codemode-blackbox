@@ -4,7 +4,8 @@ Painel lateral do OpenCode Desktop para observar o uso do Code Mode por sessão.
 
 - Lê o SQLite em modo somente leitura, sem coletor e sem escrita.
 - Polling de 2 s só enquanto o painel está montado e não pausado.
-- RPC `codemode-panel.inspect`, com previews curtos de script e saída.
+- RPC `codemode-panel.inspect`, com script e saída completos para o detalhe.
+- RPC `codemode-panel.chat`, especialista por execução com dossiê readonly e issues.
 - Aba `Blackbox` em `side`, 380 px, com comando e item no menu `+`.
 
 ## Estrutura
@@ -40,3 +41,11 @@ e roda no `postinstall`.
 `inspect` abre o banco com `{ readonly: true }`, aplica `PRAGMA query_only = ON`
 e fecha a conexão ao fim. Não há `INSERT`, `UPDATE`, `DELETE`, `CREATE` ou
 transação de escrita no código.
+
+## Triagem
+
+No detalhe de uma execução, a coluna `triagem` conversa com um especialista que lê o dossiê do execute: sessão, agente, chamadas, loops, paralelo, gate, bytes, duração, status, ferramentas, script de até 4 KB e saída de até 2 KB, sempre com corte explícito. O contexto da sessão inclui totais, taxa de chamada única, média e faixa da execução.
+
+O especialista responde dúvidas com base no dossiê e, quando o assunto é pedido, devolve uma issue com título, corpo markdown e label. O botão `abrir issue` usa `ctx.system.openExternal` para abrir `nevesbruno/codemode-blackbox/issues/new` com a issue pronta, truncada para caber em 7 KB. Nenhuma chave é registrada em log.
+
+A conversa fica presa ao detalhe: o cliente mantém o resumo e as 8 mensagens mais recentes, e o servidor resume o excedente quando o histórico passa de 12 mensagens. O overlay fecha apenas por Escape ou pelo botão de fechar, prende o foco e devolve o foco à métrica de origem.

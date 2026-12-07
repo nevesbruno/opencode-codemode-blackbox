@@ -3,6 +3,7 @@ import { Blackbox } from "../src/gui/panel"
 import type { MetricId, MetricsSection } from "../src/gui/metrics"
 import { styles } from "../src/gui/styles"
 import type { InspectResult, InspectRun } from "../src/rpc"
+import type { ChatMessage, ChatResult } from "../src/triage"
 import fixture from "./fixture.json"
 import liveFixture from "./fixture-live.json"
 import wideFixture from "./fixture-wide.json"
@@ -15,6 +16,8 @@ declare global {
     __bbBenchMs?: number
     __bbFetchCount?: number
     __bbRuns?: readonly InspectRun[]
+    __bbOpenExternal?: string
+    __bbChatCalls?: number
   }
 }
 
@@ -33,6 +36,36 @@ const limit = Number(params.get("limit") ?? "0")
 const data =
   Number.isFinite(limit) && limit > 0 ? { ...source, runs: source.runs.slice(0, limit) } : source
 window.__bbRuns = data.runs
+const chatError = params.get("chaterror")
+
+const mockChat = async (input: { history: ChatMessage[] }): Promise<ChatResult> => {
+  window.__bbChatCalls = (window.__bbChatCalls ?? 0) + 1
+  await new Promise((resolve) => window.setTimeout(resolve, 180))
+  if (chatError === "no_key") return { error: "Chave DeepSeek ausente." }
+  if (chatError === "timeout") return { error: "DeepSeek excedeu 30 s." }
+  const question = input.history[input.history.length - 1]?.content ?? ""
+  if (/issue|pedido|corrig|melhor|implement/i.test(question)) {
+    return {
+      reply:
+        "O pedido está claro. A execução agrupou descoberta e edição no mesmo script, mas repetiu leituras que poderiam virar um único fan-out. A issue abaixo registra o problema e a proposta.",
+      kind: "pedido",
+      issue: {
+        title: "Agrupar descoberta e edição em um único execute",
+        body:
+          "## Execução de origem\n\n- sessão: preview\n- runID: preview-run\n- hora: 01:00\n- chamadas: 4\n\n## Problema\n\nLeituras independentes foram feitas em chamadas separadas.\n\n## Proposta\n\nAgrupar as leituras em um fan-out e só então editar.",
+        label: "feature",
+      },
+      usage: { input: 1240, output: 260 },
+    }
+  }
+  return {
+    reply:
+      "A execução fez 4 chamadas porque separou descoberta e edição. O script não antecipou leituras independentes e não rodou gate; a saída não foi truncada. Dava para reduzir com um fan-out inicial e um único execute de edição.",
+    kind: "duvida",
+    issue: null,
+    usage: { input: 980, output: 180 },
+  }
+}
 
 const PANEL_METRIC: Record<string, MetricId> = {
   exec: "exec",
@@ -162,6 +195,10 @@ render(
                 : undefined
             }
             load={loadPanel}
+            chat={mockChat}
+            openExternal={(url) => {
+              window.__bbOpenExternal = url
+            }}
           />
         </div>
       </div>

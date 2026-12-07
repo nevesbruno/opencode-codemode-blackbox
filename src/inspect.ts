@@ -89,6 +89,22 @@ export interface InspectResult {
   children: InspectChild[]
 }
 
+export interface RunTool {
+  name: string
+  count: number
+}
+
+export interface RunDossier {
+  session: InspectSession
+  totals: InspectTotals
+  run: InspectRun
+  tools: RunTool[]
+}
+
+export type RunDossierOutcome =
+  | { ok: true; value: RunDossier; dbPath: string }
+  | { ok: false; dbPath: string; error: { type: "db_missing" | "session_not_found" | "run_not_found"; message: string; path?: string; sessionID?: string; runID?: string } }
+
 export type InspectFailure =
   | { type: "db_missing"; message: string; path: string }
   | { type: "session_not_found"; message: string; sessionID: string }
@@ -232,6 +248,15 @@ SELECT
 FROM calc
 ORDER BY created DESC, id DESC
 LIMIT ?`
+
+const RUN_BY_ID_SQL = `${METRICS}
+SELECT
+  id, created, completed, calls, loops, parallel, gate, status, bytes,
+  warn, trunc, code AS script, output AS output,
+  error, calls_json
+FROM calc
+WHERE id = ?
+LIMIT 1`
 
 const TOTALS_SQL = `${METRICS}
 SELECT
@@ -962,6 +987,76 @@ export function inspectSession(input: {
         message: "Banco de dados sem acesso de leitura.",
         path: dbPath,
       },
+    }
+  } finally {
+    db?.close()
+  }
+}
+
+
+export function readRunDossier(input: { sessionID: string; runID: string; dbPath?: string }): RunDossierOutcome {
+  const dbPath = input.dbPath ?? databasePath()
+  if (!existsSync(dbPath)) {
+    return {
+      ok: false,
+      dbPath,
+      error: { type: "db_missing", message: "Banco de dados não encontrado.", path: dbPath },
+    }
+  }
+
+  let db: Database | undefined
+  try {
+    db = new Database(dbPath, { readonly: true, create: false })
+    db.exec("PRAGMA query_only = ON")
+    db.exec("PRAGMA busy_timeout = 2000")
+
+    const sessionRow = db.query<SessionRow>(SESSION_SQL).get(input.sessionID)
+    if (!sessionRow) {
+      return {
+        ok: false,
+        dbPath,
+        error: { type: "session_not_found", message: "Sessão não encontrada.", sessionID: input.sessionID },
+      }
+    }
+
+    const row = db.query<ExecuteRow>(RUN_BY_ID_SQL).get(input.sessionID, input.runID)
+    if (!row) {
+      return {
+        ok: false,
+        dbPath,
+        error: { type: "run_not_found", message: "Execução não encontrada.", runID: input.runID },
+      }
+    }
+
+    const totals = mapTotals(db.query<TotalsRow>(TOTALS_SQL).get(input.sessionID))
+    const counts = new Map<string, number>()
+    for (const call of toolCalls(row.calls_json)) counts.set(call.tool, (counts.get(call.tool) ?? 0) + 1)
+    if (counts.size === 0) {
+      for (const name of toolNames(row.calls_json, row.script)) counts.set(name, 1)
+    }
+    const tools = [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
+
+    const busy = Boolean(db.query<BusyRow>(BUSY_SQL).get(input.sessionID)?.busy)
+    const session: InspectSession = {
+      id: sessionRow.id,
+      title: string(sessionRow.title, "sem título"),
+      agent: string(sessionRow.agent),
+      parentID: sessionRow.parent_id ? string(sessionRow.parent_id) : null,
+      cost: number(sessionRow.cost),
+      tokensInput: number(sessionRow.tokens_input),
+      tokensOutput: number(sessionRow.tokens_output),
+      updated: number(sessionRow.time_updated),
+      busy,
+    }
+
+    return { ok: true, dbPath, value: { session, totals, run: mapRun(row), tools } }
+  } catch {
+    return {
+      ok: false,
+      dbPath,
+      error: { type: "db_missing", message: "Banco de dados sem acesso de leitura.", path: dbPath },
     }
   } finally {
     db?.close()
