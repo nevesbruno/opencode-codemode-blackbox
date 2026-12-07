@@ -1,7 +1,7 @@
-import { For, Show, createMemo, createSignal, onCleanup, onMount, type Accessor } from "solid-js"
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, type Accessor } from "solid-js"
 import type { InspectResult, InspectRun } from "../rpc"
 import { formatAverage, formatBytes, formatClock, formatHourMinute, formatMs, formatPercent, compactCount } from "./format"
-import { ChevronIcon, CloseIcon } from "./icons"
+import { ChevronIcon, CloseIcon, ExpertIcon } from "./icons"
 import { buildIssueUrl, suggestionsForRun, type ChatIssue, type ChatKind, type ChatMessage, type ChatResult } from "../triage"
 import {
   average,
@@ -122,6 +122,7 @@ export function MetricsPanel(props: MetricsPanelProps) {
   const [active, setActive] = createSignal<MetricsSection>(props.section)
   const [hover, setHover] = createSignal<number | null>(null)
   const [view, setView] = createSignal<MetricsView>({ kind: "main" })
+  const [triageOpen, setTriageOpen] = createSignal(false)
   const [copied, setCopied] = createSignal<string | null>(null)
   const [detailMs, setDetailMs] = createSignal(0)
   const [overlayMs, setOverlayMs] = createSignal(0)
@@ -177,6 +178,14 @@ export function MetricsPanel(props: MetricsPanelProps) {
   const detailRun = createMemo(() => {
     const index = detailIndex()
     return index >= 0 ? originRuns()[index] : undefined
+  })
+  let lastTriageRun = ""
+  createEffect(() => {
+    const id = detailRun()?.id ?? ""
+    if (id !== lastTriageRun) {
+      lastTriageRun = id
+      setTriageOpen(false)
+    }
   })
   const listOrigin = createMemo(() => {
     const current = view()
@@ -429,7 +438,7 @@ export function MetricsPanel(props: MetricsPanelProps) {
   const focusables = () => {
     if (!overlayRef) return []
     return [...overlayRef.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+      'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     )].filter((element) => element.getClientRects().length > 0)
   }
 
@@ -455,6 +464,11 @@ export function MetricsPanel(props: MetricsPanelProps) {
       return
     }
     if (event.key !== "Escape") return
+    if (triageOpen()) {
+      event.preventDefault()
+      setTriageOpen(false)
+      return
+    }
     const current = view()
     if (current.kind === "detail") {
       event.preventDefault()
@@ -551,9 +565,6 @@ export function MetricsPanel(props: MetricsPanelProps) {
                         onBack={backFromDetail}
                         onPrev={() => moveDetail(-1)}
                         onNext={() => moveDetail(1)}
-                        sessionID={props.data()?.session.id ?? ""}
-                        chat={props.chat}
-                        openExternal={props.openExternal}
                       />
                     )}
                   </Show>
@@ -989,6 +1000,19 @@ export function MetricsPanel(props: MetricsPanelProps) {
           </section>
           </Show>
         </div>
+
+        <Show when={detailRun()}>
+          {(run) => (
+            <TriageDock
+              run={run()}
+              sessionID={props.data()?.session.id ?? ""}
+              open={triageOpen()}
+              onOpenChange={setTriageOpen}
+              chat={props.chat}
+              openExternal={props.openExternal}
+            />
+          )}
+        </Show>
       </div>
     </div>
   )
@@ -1051,35 +1075,34 @@ type TriageEntry = {
   issue?: ChatIssue | null
 }
 
-function RunDetailView(props: {
+type SheetPoint = { x: number; y: number }
+type SheetSize = { width: number; height: number }
+
+function TriageDock(props: {
   run: InspectRun
-  index: number
-  total: number
-  renderMs: number
-  copied: string | null
-  onCopy: (key: string, text: string) => void
-  onBack: () => void
-  onPrev: () => void
-  onNext: () => void
   sessionID: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
   chat?: (input: { sessionID: string; runID: string; history: ChatMessage[]; summary?: string }) => Promise<ChatResult>
   openExternal?: (url: string) => void
 }) {
-  const scriptKey = () => `${props.run.id}:script`
-  const outputKey = () => `${props.run.id}:output`
   const [messages, setMessages] = createSignal<TriageEntry[]>([])
   const [summary, setSummary] = createSignal("")
   const [input, setInput] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal("")
   const [lastText, setLastText] = createSignal("")
-  const [triageOpen, setTriageOpen] = createSignal(false)
+  const [position, setPosition] = createSignal<SheetPoint | null>(null)
+  const [size, setSize] = createSignal<SheetSize>({ width: 380, height: 520 })
   const suggestions = createMemo(() => suggestionsForRun(props.run))
-  let request = 0
+  let dockRef: HTMLDivElement | undefined
+  let sheetRef: HTMLElement | undefined
+  let bubbleRef: HTMLButtonElement | undefined
   let inputRef: HTMLTextAreaElement | undefined
-
-  const contextChip = () =>
-    `execução + ${messages().length} ${messages().length === 1 ? "mensagem" : "mensagens"}`
+  let request = 0
+  let lastRun = props.run.id
+  let wasOpen = false
+  let detachDrag: (() => void) | undefined
 
   const reset = () => {
     request += 1
@@ -1090,6 +1113,101 @@ function RunDetailView(props: {
     setError("")
     setLastText("")
   }
+
+  createEffect(() => {
+    const id = props.run.id
+    if (lastRun && lastRun !== id) reset()
+    lastRun = id
+  })
+
+  const headerBottom = (rect: DOMRect) => {
+    const header = dockRef?.parentElement?.querySelector<HTMLElement>(".bb-adv-head")
+    if (!header) return 0
+    return Math.max(0, header.getBoundingClientRect().bottom - rect.top)
+  }
+
+  const layout = () => {
+    const dock = dockRef
+    if (!dock) return
+    const rect = dock.getBoundingClientRect()
+    const minWidth = Math.max(0, rect.width - 32)
+    const width = Math.min(380, minWidth)
+    const top = headerBottom(rect)
+    const height = Math.min(520, Math.max(240, rect.height - top - 24))
+    const minX = 8
+    const minY = top + 8
+    const maxX = Math.max(minX, rect.width - width - 8)
+    const maxY = Math.max(minY, rect.height - height - 8)
+    const current = position()
+    setSize({ width, height })
+    if (!current) {
+      setPosition({
+        x: Math.max(minX, Math.min(maxX, rect.width - width - 16)),
+        y: Math.max(minY, Math.min(maxY, rect.height - height - 16)),
+      })
+      return
+    }
+    setPosition({
+      x: Math.max(minX, Math.min(maxX, current.x)),
+      y: Math.max(minY, Math.min(maxY, current.y)),
+    })
+  }
+
+  const openSheet = () => {
+    layout()
+    props.onOpenChange(true)
+  }
+
+  createEffect(() => {
+    const open = props.open
+    if (open) {
+      requestAnimationFrame(() => {
+        layout()
+        inputRef?.focus()
+      })
+    } else if (wasOpen) {
+      requestAnimationFrame(() => bubbleRef?.focus())
+    }
+    wasOpen = open
+  })
+
+  onCleanup(() => detachDrag?.())
+
+  const startDrag = (event: PointerEvent) => {
+    const dock = dockRef
+    const sheet = sheetRef
+    if (!dock || !sheet) return
+    event.preventDefault()
+    detachDrag?.()
+    const dockRect = dock.getBoundingClientRect()
+    const sheetRect = sheet.getBoundingClientRect()
+    const top = headerBottom(dockRect)
+    const startX = event.clientX
+    const startY = event.clientY
+    const originX = sheetRect.left - dockRect.left
+    const originY = sheetRect.top - dockRect.top
+    const minX = 8
+    const minY = top + 8
+    const maxX = Math.max(minX, dockRect.width - size().width - 8)
+    const maxY = Math.max(minY, dockRect.height - size().height - 8)
+    const move = (moveEvent: PointerEvent) => {
+      setPosition({
+        x: Math.max(minX, Math.min(maxX, originX + moveEvent.clientX - startX)),
+        y: Math.max(minY, Math.min(maxY, originY + moveEvent.clientY - startY)),
+      })
+    }
+    const up = () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+      detachDrag = undefined
+    }
+    detachDrag = up
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+  }
+
+  const contextChip = () =>
+    `execução + ${messages().length} ${messages().length === 1 ? "mensagem" : "mensagens"}`
 
   const send = async (text: string, appendUser = true) => {
     const clean = text.trim()
@@ -1150,140 +1268,64 @@ function RunDetailView(props: {
     setBusy(false)
   }
 
-  const toggleTriage = () => {
-    const next = !triageOpen()
-    setTriageOpen(next)
-    if (next) requestAnimationFrame(() => inputRef?.focus())
-  }
-
   return (
-    <div
-      class="bb-adv-view bb-adv-detail"
-      classList={{ "bb-adv-detail--triage": triageOpen() }}
-      data-detail-run={props.run.id}
-      data-detail-calls={props.run.calls}
-      data-detail-created={props.run.created}
-      data-render-ms={props.renderMs.toFixed(1)}
-    >
-      <div class="bb-adv-view-head">
-        <button type="button" class="bb-adv-back" onClick={props.onBack}>
-          ← lista
-        </button>
+    <div class="bb-adv-dock" ref={dockRef}>
+      <Show when={!props.open}>
         <button
+          ref={bubbleRef}
           type="button"
-          class="bb-adv-back bb-adv-triage-toggle"
-          aria-expanded={triageOpen()}
-          onClick={toggleTriage}
+          class="bb-adv-bubble"
+          aria-label="abrir triagem da execução"
+          aria-controls="bb-adv-sheet"
+          onClick={openSheet}
         >
-          triagem
+          <ExpertIcon />
           <Show when={messages().length > 0}>
-            <span class="bb-adv-triage-count">{messages().length}</span>
+            <span class="bb-adv-bubble-badge">{messages().length}</span>
           </Show>
         </button>
-        <div class="bb-adv-pager">
-          <button type="button" class="bb-adv-back" disabled={props.index <= 0} onClick={props.onPrev}>
-            anterior
-          </button>
-          <span class="bb-adv-pager-count">
-            {props.index + 1} de {props.total}
-          </span>
-          <button
-            type="button"
-            class="bb-adv-back"
-            disabled={props.index >= props.total - 1}
-            onClick={props.onNext}
-          >
-            próxima
-          </button>
-        </div>
-      </div>
+      </Show>
 
-      <div class="bb-adv-detail-columns">
-        <div class="bb-adv-detail-main">
-          <h3 class="bb-adv-detail-title">{props.run.label}</h3>
-          <div class="bb-adv-detail-facts">
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">hora</span>
-              <span class="bb-adv-fact-value">{formatClock(props.run.created)}</span>
-            </div>
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">chamadas</span>
-              <span class="bb-adv-fact-value">{compactCount(props.run.calls)}</span>
-            </div>
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">loops</span>
-              <span class="bb-adv-fact-value">{compactCount(props.run.loops)}</span>
-            </div>
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">paralelo</span>
-              <span class="bb-adv-fact-value">{props.run.parallel ? "sim" : "não"}</span>
-            </div>
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">gate</span>
-              <span class="bb-adv-fact-value">{props.run.gate ? "sim" : "não"}</span>
-            </div>
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">bytes</span>
-              <span class="bb-adv-fact-value">{formatBytes(props.run.bytesOut)}</span>
-            </div>
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">duração</span>
-              <span class="bb-adv-fact-value">{formatMs(props.run.ms)}</span>
-            </div>
-            <div class="bb-adv-fact">
-              <span class="bb-adv-fact-label">status</span>
-              <span
-                class="bb-adv-fact-value"
-                classList={{ "bb-adv-error-ink": props.run.status === "error" }}
-              >
-                {props.run.status}
-              </span>
-            </div>
-          </div>
-
-          <Show when={props.run.error}>
-            <p class="bb-adv-detail-error">{props.run.error}</p>
-          </Show>
-
-          <section class="bb-adv-detail-pane">
-            <header class="bb-adv-detail-pane-head">
-              <span class="bb-adv-detail-pane-title">script</span>
-              <button
-                type="button"
-                class="bb-adv-copy"
-                onClick={() => props.onCopy(scriptKey(), props.run.script)}
-              >
-                {props.copied === scriptKey() ? "copiado" : "copiar"}
-              </button>
-            </header>
-            <pre class="bb-adv-detail-pre">{props.run.script || "sem script"}</pre>
-          </section>
-
-          <section class="bb-adv-detail-pane">
-            <header class="bb-adv-detail-pane-head">
-              <span class="bb-adv-detail-pane-title">saída</span>
-              <button
-                type="button"
-                class="bb-adv-copy"
-                onClick={() => props.onCopy(outputKey(), props.run.output)}
-              >
-                {props.copied === outputKey() ? "copiado" : "copiar"}
-              </button>
-            </header>
-            <pre class="bb-adv-detail-pre">{props.run.output || "sem saída"}</pre>
-          </section>
-        </div>
-
-        <aside class="bb-adv-triage" aria-label="triagem da execução">
-          <header class="bb-adv-triage-head">
+      <Show when={props.open}>
+        <section
+          ref={sheetRef}
+          id="bb-adv-sheet"
+          class="bb-adv-sheet"
+          role="dialog"
+          aria-label="triagem da execução"
+          style={{
+            left: `${position()?.x ?? 16}px`,
+            top: `${position()?.y ?? 16}px`,
+            width: `${size().width}px`,
+            height: `${size().height}px`,
+          }}
+        >
+          <header class="bb-adv-sheet-head">
+            <span
+              class="bb-adv-sheet-grip"
+              data-sheet-handle
+              title="arrastar"
+              aria-hidden="true"
+              onPointerDown={startDrag}
+            >
+              ⋮⋮
+            </span>
             <span class="bb-adv-triage-kicker">ESPECIALISTA · CODE MODE</span>
             <span class="bb-adv-triage-chip">{contextChip()}</span>
             <button type="button" class="bb-adv-copy" onClick={reset}>
               reiniciar
             </button>
+            <button
+              type="button"
+              class="bb-adv-copy bb-adv-sheet-collapse"
+              aria-label="recolher triagem"
+              onClick={() => props.onOpenChange(false)}
+            >
+              <CloseIcon />
+            </button>
           </header>
 
-          <div class="bb-adv-triage-log">
+          <div class="bb-adv-sheet-log bb-adv-triage-log">
             <Show when={messages().length === 0}>
               <div class="bb-adv-triage-empty">
                 <p class="bb-adv-triage-empty-title">Pergunte sobre esta execução</p>
@@ -1364,7 +1406,7 @@ function RunDetailView(props: {
             </Show>
           </div>
 
-          <div class="bb-adv-triage-compose">
+          <div class="bb-adv-sheet-compose bb-adv-triage-compose">
             <textarea
               ref={inputRef}
               class="bb-adv-triage-input"
@@ -1389,8 +1431,127 @@ function RunDetailView(props: {
               enviar
             </button>
           </div>
-        </aside>
+        </section>
+      </Show>
+    </div>
+  )
+}
+
+function RunDetailView(props: {
+  run: InspectRun
+  index: number
+  total: number
+  renderMs: number
+  copied: string | null
+  onCopy: (key: string, text: string) => void
+  onBack: () => void
+  onPrev: () => void
+  onNext: () => void
+}) {
+  const scriptKey = () => `${props.run.id}:script`
+  const outputKey = () => `${props.run.id}:output`
+  return (
+    <div
+      class="bb-adv-view bb-adv-detail"
+      data-detail-run={props.run.id}
+      data-detail-calls={props.run.calls}
+      data-detail-created={props.run.created}
+      data-render-ms={props.renderMs.toFixed(1)}
+    >
+      <div class="bb-adv-view-head">
+        <button type="button" class="bb-adv-back" onClick={props.onBack}>
+          ← lista
+        </button>
+        <div class="bb-adv-pager">
+          <button type="button" class="bb-adv-back" disabled={props.index <= 0} onClick={props.onPrev}>
+            anterior
+          </button>
+          <span class="bb-adv-pager-count">
+            {props.index + 1} de {props.total}
+          </span>
+          <button
+            type="button"
+            class="bb-adv-back"
+            disabled={props.index >= props.total - 1}
+            onClick={props.onNext}
+          >
+            próxima
+          </button>
+        </div>
       </div>
+
+      <h3 class="bb-adv-detail-title">{props.run.label}</h3>
+      <div class="bb-adv-detail-facts">
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">hora</span>
+          <span class="bb-adv-fact-value">{formatClock(props.run.created)}</span>
+        </div>
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">chamadas</span>
+          <span class="bb-adv-fact-value">{compactCount(props.run.calls)}</span>
+        </div>
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">loops</span>
+          <span class="bb-adv-fact-value">{compactCount(props.run.loops)}</span>
+        </div>
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">paralelo</span>
+          <span class="bb-adv-fact-value">{props.run.parallel ? "sim" : "não"}</span>
+        </div>
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">gate</span>
+          <span class="bb-adv-fact-value">{props.run.gate ? "sim" : "não"}</span>
+        </div>
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">bytes</span>
+          <span class="bb-adv-fact-value">{formatBytes(props.run.bytesOut)}</span>
+        </div>
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">duração</span>
+          <span class="bb-adv-fact-value">{formatMs(props.run.ms)}</span>
+        </div>
+        <div class="bb-adv-fact">
+          <span class="bb-adv-fact-label">status</span>
+          <span
+            class="bb-adv-fact-value"
+            classList={{ "bb-adv-error-ink": props.run.status === "error" }}
+          >
+            {props.run.status}
+          </span>
+        </div>
+      </div>
+
+      <Show when={props.run.error}>
+        <p class="bb-adv-detail-error">{props.run.error}</p>
+      </Show>
+
+      <section class="bb-adv-detail-pane">
+        <header class="bb-adv-detail-pane-head">
+          <span class="bb-adv-detail-pane-title">script</span>
+          <button
+            type="button"
+            class="bb-adv-copy"
+            onClick={() => props.onCopy(scriptKey(), props.run.script)}
+          >
+            {props.copied === scriptKey() ? "copiado" : "copiar"}
+          </button>
+        </header>
+        <pre class="bb-adv-detail-pre">{props.run.script || "sem script"}</pre>
+      </section>
+
+      <section class="bb-adv-detail-pane">
+        <header class="bb-adv-detail-pane-head">
+          <span class="bb-adv-detail-pane-title">saída</span>
+          <button
+            type="button"
+            class="bb-adv-copy"
+            onClick={() => props.onCopy(outputKey(), props.run.output)}
+          >
+            {props.copied === outputKey() ? "copiado" : "copiar"}
+          </button>
+        </header>
+        <pre class="bb-adv-detail-pre">{props.run.output || "sem saída"}</pre>
+      </section>
     </div>
   )
 }

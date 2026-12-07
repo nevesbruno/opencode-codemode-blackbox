@@ -87,3 +87,22 @@ export function PlusIcon(): JSX.Element {
     </svg>
   )
 }
+
+export function ExpertIcon(): JSX.Element {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.1"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 1.8 9.5 6.5 14.2 8 9.5 9.5 8 14.2 6.5 9.5 1.8 8 6.5 6.5Z" />
+      <path d="M12.7 2.2v1.8M11.8 3.1h1.8" />
+    </svg>
+  )
+}

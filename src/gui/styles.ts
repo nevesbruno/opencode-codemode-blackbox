@@ -2023,6 +2023,7 @@ export const styles = `
 }
 
 .bb-adv-modal {
+  position: relative;
   display: flex;
   width: 100%;
   height: 100%;
@@ -2922,42 +2923,124 @@ export const styles = `
   scrollbar-width: thin;
 }
 
-.bb-adv-detail-columns {
+.bb-adv-dock {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.bb-adv-bubble {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  align-items: start;
-  gap: 16px;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid var(--bb-border-strong);
+  border-radius: 50%;
+  background: var(--v2-background-bg-layer-02, #222222);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  color: var(--bb-text);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 90ms linear, border-color 90ms linear, box-shadow 90ms linear;
 }
 
-.bb-adv-detail-main {
-  min-width: 0;
+.bb-adv-bubble:hover {
+  transform: translateY(-1px);
+  border-color: var(--bb-amber-ink);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3);
 }
 
-.bb-adv-detail-main .bb-adv-detail-facts {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.bb-adv-bubble:focus-visible {
+  outline: 1px solid var(--bb-amber-ink);
+  outline-offset: 2px;
 }
 
-.bb-adv-triage {
+.bb-adv-bubble-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--bb-amber-ink);
+  color: #111;
+  font-family: var(--bb-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+}
+
+.bb-adv-sheet {
+  position: absolute;
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
-  padding-left: 16px;
-  border-left: 1px solid var(--bb-border);
+  overflow: hidden;
+  border: 1px solid var(--bb-border-strong);
+  border-radius: 14px;
+  background: var(--v2-background-bg-layer-01, #171717);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  pointer-events: auto;
 }
 
-.bb-adv-triage-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
+.bb-adv-sheet-head {
   display: flex;
   min-width: 0;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding-bottom: 8px;
+  gap: 5px 7px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--bb-border);
   background: var(--v2-background-bg-layer-01, #171717);
+  cursor: default;
+  touch-action: none;
+}
+
+.bb-adv-sheet-head:active {
+  cursor: default;
+}
+
+.bb-adv-sheet-grip {
+  color: var(--bb-faint);
+  font-size: 14px;
+  letter-spacing: -0.18em;
+  line-height: 16px;
+  cursor: grab;
+  user-select: none;
+}
+
+.bb-adv-sheet-head .bb-adv-copy {
+  margin-left: 0;
+}
+
+.bb-adv-sheet-collapse {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  margin-left: auto;
+  padding: 0;
+  place-content: center;
+}
+
+.bb-adv-sheet-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px;
+  scrollbar-color: var(--bb-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.bb-adv-sheet-compose {
+  flex: 0 0 auto;
+  padding: 8px 12px 12px;
 }
 
 .bb-adv-triage-kicker {
@@ -2976,20 +3059,6 @@ export const styles = `
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
-}
-
-.bb-adv-triage-head .bb-adv-copy {
-  margin-left: auto;
-}
-
-.bb-adv-triage-toggle {
-  gap: 4px;
-}
-
-.bb-adv-triage-count {
-  color: var(--bb-amber-ink);
-  font-family: var(--bb-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 .bb-adv-triage-log {
@@ -3167,29 +3236,6 @@ export const styles = `
 
 .bb-adv-triage-send {
   align-self: flex-end;
-}
-
-@container (max-width: 699px) {
-  .bb-adv-detail-columns {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .bb-adv-triage {
-    display: none;
-    padding-top: 10px;
-    padding-left: 0;
-    border-top: 1px solid var(--bb-border);
-    border-left: 0;
-  }
-
-  .bb-adv-detail--triage .bb-adv-detail-main {
-    display: none;
-  }
-
-  .bb-adv-detail--triage .bb-adv-triage {
-    display: flex;
-  }
 }
 
 @container (max-width: 620px) {

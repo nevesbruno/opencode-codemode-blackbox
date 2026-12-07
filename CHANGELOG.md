@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Triagem em bolha flutuante no detalhe, com folha arrastável de 380x520.
+- Detalhe ocupa a largura toda; conversa em memória por execução.
+- Escape em três níveis, foco de ida e volta, Enter e Shift+Enter.
+- Posição da folha limitada ao painel e ao cabeçalho do overlay.
+
 ## 0.2.0
 
 - Triagem por execução no detalhe, com especialista DeepSeek e dossiê readonly.
