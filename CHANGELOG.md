@@ -1,7 +1,16 @@
-## 0.3.2
-- Corrige o RPC de triagem que devolvia 500 quando nao havia resumo de conversa.
-
 # Changelog
+
+## 0.4.0
+
+- Renderizador de markdown próprio, sem HTML cru: títulos, negrito, itálico, código, listas, citação e links.
+- Folha 440x560 em 785 e 300x480 em 380, expandir para 92% e voltar, véu de 20% atrás.
+- Paleta por fase no painel inteiro: chips, badges, selos, ticks e traços de métrica.
+- Prompt do especialista em seções curtas, com capturas finais de resposta real.
+- Testes de markdown e verificação visual `final14`.
+
+## 0.3.2
+
+- Corrige o RPC de triagem que devolvia 500 quando nao havia resumo de conversa.
 
 ## 0.3.1
 

@@ -3,6 +3,7 @@ import type { InspectResult, InspectRun } from "../rpc"
 import { formatAverage, formatBytes, formatClock, formatHourMinute, formatMs, formatPercent, compactCount } from "./format"
 import { ChevronIcon, CloseIcon, ExpertIcon } from "./icons"
 import { buildIssueUrl, suggestionsForRun, type ChatIssue, type ChatKind, type ChatMessage, type ChatResult } from "../triage"
+import { renderMarkdown } from "./markdown"
 import {
   average,
   callBuckets,
@@ -1093,7 +1094,9 @@ function TriageDock(props: {
   const [error, setError] = createSignal("")
   const [lastText, setLastText] = createSignal("")
   const [position, setPosition] = createSignal<SheetPoint | null>(null)
-  const [size, setSize] = createSignal<SheetSize>({ width: 380, height: 520 })
+  const [size, setSize] = createSignal<SheetSize>({ width: 440, height: 560 })
+  const [expanded, setExpanded] = createSignal(false)
+  let restorePosition: SheetPoint | null = null
   const suggestions = createMemo(() => suggestionsForRun(props.run))
   let dockRef: HTMLDivElement | undefined
   let sheetRef: HTMLElement | undefined
@@ -1130,16 +1133,29 @@ function TriageDock(props: {
     const dock = dockRef
     if (!dock) return
     const rect = dock.getBoundingClientRect()
-    const minWidth = Math.max(0, rect.width - 32)
-    const width = Math.min(380, minWidth)
     const top = headerBottom(rect)
-    const height = Math.min(520, Math.max(240, rect.height - top - 24))
+    const compact = rect.width <= 520
+    const baseWidth = compact ? 300 : 440
+    const baseHeight = compact ? 480 : 560
+    const width = expanded()
+      ? Math.max(240, Math.floor(rect.width * 0.92))
+      : Math.min(baseWidth, Math.max(0, rect.width - 32))
+    const height = expanded()
+      ? Math.max(240, Math.floor((rect.height - top) * 0.92))
+      : Math.min(baseHeight, Math.max(240, rect.height - top - 24))
     const minX = 8
     const minY = top + 8
     const maxX = Math.max(minX, rect.width - width - 8)
     const maxY = Math.max(minY, rect.height - height - 8)
-    const current = position()
     setSize({ width, height })
+    if (expanded()) {
+      setPosition({
+        x: Math.max(minX, Math.floor((rect.width - width) / 2)),
+        y: Math.max(minY, top + Math.floor((rect.height - top - height) / 2)),
+      })
+      return
+    }
+    const current = position()
     if (!current) {
       setPosition({
         x: Math.max(minX, Math.min(maxX, rect.width - width - 16)),
@@ -1150,6 +1166,21 @@ function TriageDock(props: {
     setPosition({
       x: Math.max(minX, Math.min(maxX, current.x)),
       y: Math.max(minY, Math.min(maxY, current.y)),
+    })
+  }
+
+  const toggleExpanded = () => {
+    if (!expanded()) {
+      restorePosition = position()
+      setExpanded(true)
+      requestAnimationFrame(layout)
+      return
+    }
+    const saved = restorePosition
+    setExpanded(false)
+    requestAnimationFrame(() => {
+      if (saved) setPosition(saved)
+      layout()
     })
   }
 
@@ -1287,10 +1318,12 @@ function TriageDock(props: {
       </Show>
 
       <Show when={props.open}>
+        <div class="bb-adv-veil" aria-hidden="true" />
         <section
           ref={sheetRef}
           id="bb-adv-sheet"
           class="bb-adv-sheet"
+          classList={{ "bb-adv-sheet--expanded": expanded() }}
           role="dialog"
           aria-label="triagem da execução"
           style={{
@@ -1310,11 +1343,21 @@ function TriageDock(props: {
             >
               ⋮⋮
             </span>
+            <span class="bb-adv-brand" aria-hidden="true" />
             <span class="bb-adv-triage-kicker">ESPECIALISTA · CODE MODE</span>
-            <span class="bb-adv-triage-chip">{contextChip()}</span>
-            <button type="button" class="bb-adv-copy" onClick={reset}>
+            <button type="button" class="bb-adv-copy bb-adv-sheet-restart" onClick={reset}>
               reiniciar
             </button>
+            <button
+              type="button"
+              class="bb-adv-copy bb-adv-sheet-expand"
+              aria-label={expanded() ? "voltar ao tamanho normal" : "expandir triagem"}
+              aria-pressed={expanded()}
+              onClick={toggleExpanded}
+            >
+              {expanded() ? "⤡" : "⤢"}
+            </button>
+            <span class="bb-adv-triage-chip">{contextChip()}</span>
             <button
               type="button"
               class="bb-adv-copy bb-adv-sheet-collapse"
@@ -1325,7 +1368,28 @@ function TriageDock(props: {
             </button>
           </header>
 
-          <div class="bb-adv-sheet-log bb-adv-triage-log">
+          <div
+            class="bb-adv-sheet-log bb-adv-triage-log"
+            onClick={(event) => {
+              const target = event.target as HTMLElement | null
+              const copy = target?.closest<HTMLElement>("[data-md-copy]")
+              if (copy) {
+                const code = copy.closest(".bb-adv-md-code")?.querySelector("code")?.textContent ?? ""
+                void navigator.clipboard?.writeText(code).then(() => {
+                  copy.textContent = "copiado"
+                  window.setTimeout(() => {
+                    copy.textContent = "copiar"
+                  }, 1200)
+                })
+                return
+              }
+              const link = target?.closest<HTMLAnchorElement>("a[data-external]")
+              if (link) {
+                event.preventDefault()
+                props.openExternal?.(link.href)
+              }
+            }}
+          >
             <Show when={messages().length === 0}>
               <div class="bb-adv-triage-empty">
                 <p class="bb-adv-triage-empty-title">Pergunte sobre esta execução</p>
@@ -1334,10 +1398,11 @@ function TriageDock(props: {
                 </p>
                 <div class="bb-adv-triage-suggestions">
                   <For each={suggestions()}>
-                    {(question) => (
+                    {(question, index) => (
                       <button
                         type="button"
                         class="bb-adv-suggestion"
+                        data-phase={["discover", "edit", "verify"][index()] ?? "neutral"}
                         onClick={() => void send(question)}
                       >
                         {question}
@@ -1353,6 +1418,11 @@ function TriageDock(props: {
                 <div
                   class="bb-adv-msg"
                   classList={{ "bb-adv-msg--user": entry.role === "user" }}
+                  style={
+                    entry.role === "assistant"
+                      ? `--bb-seal:var(--bb-ph-${entry.kind === "pedido" ? "verify" : "discover"})`
+                      : undefined
+                  }
                 >
                   <span class="bb-adv-msg-role">
                     {entry.role === "user" ? "você" : "especialista"}
@@ -1362,7 +1432,12 @@ function TriageDock(props: {
                       {entry.kind === "pedido" ? "PEDIDO" : "DÚVIDA"}
                     </span>
                   </Show>
-                  <div class="bb-adv-msg-body">{entry.content}</div>
+                  <Show
+                    when={entry.role === "assistant"}
+                    fallback={<div class="bb-adv-msg-body bb-adv-msg-body--user">{entry.content}</div>}
+                  >
+                    <div class="bb-adv-msg-body" innerHTML={renderMarkdown(entry.content)} />
+                  </Show>
                   <Show when={entry.issue}>
                     {(issue) => (
                       <div class="bb-adv-issue">

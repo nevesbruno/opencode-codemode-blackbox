@@ -16,6 +16,7 @@ import { latestAverage } from "./metrics-model"
 import { MetricsPanel, type MetricId, type MetricsSection } from "./metrics"
 import type { ChatMessage, ChatResult } from "../triage"
 import { Tape } from "./tape"
+import { runPhase } from "./phase"
 
 export type Filter = "all" | "single" | "errors"
 
@@ -88,10 +89,7 @@ function createTweened(source: Accessor<number>): Accessor<number> {
 }
 
 function railColor(run: InspectRun): string {
-  if (run.status === "error") return "var(--bb-error)"
-  if (run.parallel) return "var(--bb-amber-ink)"
-  if (isSingle(run)) return "var(--bb-single)"
-  return "var(--bb-rail)"
+  return `var(--bb-ph-${runPhase(run)})`
 }
 
 async function writeClipboard(text: string): Promise<boolean> {
@@ -165,7 +163,9 @@ function Badges(props: { run: InspectRun }) {
         <span class="bb-badge">trunc</span>
       </Show>
       <Show when={props.run.calls > 1}>
-        <span class="bb-badge bb-badge--calls">{props.run.calls} chamadas</span>
+        <span class="bb-badge bb-badge--calls" data-phase={runPhase(props.run)}>
+          {props.run.calls} chamadas
+        </span>
       </Show>
     </span>
   )
@@ -247,6 +247,13 @@ interface RunRowProps {
 function RunRow(props: RunRowProps) {
   const detailID = () => `bb-detail-${props.run.id}`
   const label = () => actionLabel(props.run.label)
+  const labelParts = () => {
+    const value = label()
+    const index = value.indexOf(" · ")
+    if (index < 0) return { tool: "", rest: value }
+    return { tool: value.slice(0, index), rest: value.slice(index) }
+  }
+  const phase = () => runPhase(props.run)
   const bytes = () => formatBytesParts(props.run.bytesOut)
   let inner: HTMLDivElement | undefined
 
@@ -263,7 +270,8 @@ function RunRow(props: RunRowProps) {
         "bb-run--fresh": props.fresh,
         "bb-run--error": props.run.status === "error",
       }}
-      style={`--bb-rail:${railColor(props.run)}`}
+      style={`--bb-rail:${railColor(props.run)};--bb-phase:${railColor(props.run)}`}
+      data-phase={phase()}
     >
       <button
         type="button"
@@ -277,7 +285,14 @@ function RunRow(props: RunRowProps) {
       >
         <span class="bb-time">{formatClock(props.run.created)}</span>
         <span class="bb-line1">
-          <span class="bb-label">{label()}</span>
+          <span class="bb-label">
+            <Show when={labelParts().tool}>
+              <span class="bb-tool-chip" data-phase={phase()}>
+                {labelParts().tool}
+              </span>
+            </Show>
+            {labelParts().rest}
+          </span>
           <span class="bb-bytes bb-bytes--narrow">{formatBytes(props.run.bytesOut)}</span>
         </span>
         <span class="bb-line2">

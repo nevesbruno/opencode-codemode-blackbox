@@ -49,7 +49,7 @@ const mockChat = async (input: { history: ChatMessage[] }): Promise<ChatResult> 
   if (/issue|pedido|corrig|melhor|implement/i.test(question)) {
     return {
       reply:
-        "O pedido está claro. A execução agrupou descoberta e edição no mesmo script, mas repetiu leituras que poderiam virar um único fan-out. A issue abaixo registra o problema e a proposta.",
+        "## O que aconteceu\n\nO pedido está claro. A execução agrupou descoberta e edição no mesmo script, mas repetiu leituras que poderiam virar um único fan-out.\n\n## O que custou\n\nCada leitura repetida gastou uma chamada e refez o mesmo contexto.\n\n## O que faria diferente\n\n- Um fan-out inicial para as leituras independentes.\n- Um único execute de edição com gate no fim.\n\n## Pedido\n\nA issue abaixo registra o problema e a proposta.",
       kind: "pedido",
       issue: {
         title: "Agrupar descoberta e edição em um único execute",
@@ -62,7 +62,7 @@ const mockChat = async (input: { history: ChatMessage[] }): Promise<ChatResult> 
   }
   return {
     reply:
-      "A execução fez 4 chamadas porque separou descoberta e edição. O script não antecipou leituras independentes e não rodou gate; a saída não foi truncada. Dava para reduzir com um fan-out inicial e um único execute de edição.",
+      "## O que aconteceu\n\nA execução fez 4 chamadas porque separou descoberta e edição. O script não antecipou leituras independentes e não rodou gate.\n\n## O que custou\n\nA descoberta virou duas idas e voltas. A saída não foi truncada, mas o custo apareceu na repetição.\n\n## O que faria diferente\n\n- Um fan-out inicial com as leituras independentes.\n- Um único `execute` de edição e verificação.\n\nO gate rodaria uma vez, no fim, com a saída curta.",
     kind: "duvida",
     issue: null,
     usage: { input: 980, output: 180 },

@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createSignal, on, onCleanup, onMount } from "solid-js"
 import type { InspectRun } from "../rpc"
 import { formatBytes, formatClock, formatMs } from "./format"
+import { runPhase } from "./phase"
 
 interface TapeProps {
   runs: readonly InspectRun[]
@@ -216,9 +217,10 @@ export function Tape(props: TapeProps) {
                   "bb-tick--selected": props.selected === run.id,
                 }}
                 data-kind={run.kind}
+                data-phase={runPhase(run)}
                 data-parallel={run.parallel ? "true" : undefined}
                 data-error={run.status === "error" ? "true" : undefined}
-                style={`height:${heightFor(run)}px`}
+                style={`height:${heightFor(run)}px;--bb-tick:var(--bb-ph-${runPhase(run)})`}
                 ref={(element) => {
                   tickRefs.set(run.id, element)
                 }}
