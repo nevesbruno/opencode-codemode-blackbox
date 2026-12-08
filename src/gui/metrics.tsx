@@ -4,6 +4,7 @@ import { formatAverage, formatBytes, formatClock, formatHourMinute, formatMs, fo
 import { ChevronIcon, CloseIcon, ExpertIcon } from "./icons"
 import { buildIssueUrl, suggestionsForRun, type ChatIssue, type ChatKind, type ChatMessage, type ChatResult } from "../triage"
 import { renderMarkdown } from "./markdown"
+import { toolPhase } from "./phase"
 import {
   average,
   callBuckets,
@@ -1098,6 +1099,15 @@ function TriageDock(props: {
   const [expanded, setExpanded] = createSignal(false)
   let restorePosition: SheetPoint | null = null
   const suggestions = createMemo(() => suggestionsForRun(props.run))
+  const tools = createMemo(() => {
+    const names = new Set<string>()
+    for (const match of props.run.script.matchAll(/tools\.([A-Za-z_][\w-]*)/g)) names.add(match[1])
+    if (names.size === 0) {
+      const first = props.run.label.split(" · ")[0]?.trim()
+      if (first) names.add(first)
+    }
+    return [...names].slice(0, 4)
+  })
   let dockRef: HTMLDivElement | undefined
   let sheetRef: HTMLElement | undefined
   let bubbleRef: HTMLButtonElement | undefined
@@ -1135,7 +1145,7 @@ function TriageDock(props: {
     const rect = dock.getBoundingClientRect()
     const top = headerBottom(rect)
     const compact = rect.width <= 520
-    const baseWidth = compact ? 300 : 440
+    const baseWidth = compact ? 348 : 440
     const baseHeight = compact ? 480 : 560
     const width = expanded()
       ? Math.max(240, Math.floor(rect.width * 0.92))
@@ -1344,29 +1354,55 @@ function TriageDock(props: {
               ⋮⋮
             </span>
             <span class="bb-adv-brand" aria-hidden="true" />
-            <span class="bb-adv-triage-kicker">ESPECIALISTA · CODE MODE</span>
-            <button type="button" class="bb-adv-copy bb-adv-sheet-restart" onClick={reset}>
-              reiniciar
+            <span class="bb-adv-triage-chip" title={contextChip()}>{contextChip()}</span>
+            <button
+              type="button"
+              class="bb-adv-copy bb-adv-sheet-restart"
+              aria-label="reiniciar triagem"
+              title="reiniciar"
+              onClick={reset}
+            >
+              ↻
             </button>
             <button
               type="button"
               class="bb-adv-copy bb-adv-sheet-expand"
               aria-label={expanded() ? "voltar ao tamanho normal" : "expandir triagem"}
+              title={expanded() ? "voltar" : "expandir"}
               aria-pressed={expanded()}
               onClick={toggleExpanded}
             >
               {expanded() ? "⤡" : "⤢"}
             </button>
-            <span class="bb-adv-triage-chip">{contextChip()}</span>
             <button
               type="button"
               class="bb-adv-copy bb-adv-sheet-collapse"
               aria-label="recolher triagem"
+              title="recolher"
               onClick={() => props.onOpenChange(false)}
             >
               <CloseIcon />
             </button>
           </header>
+
+          <div class="bb-adv-facts-strip" aria-label="fatos da execução">
+            <span class="bb-fact-chip" data-tone="calls">
+              {props.run.calls} chamadas
+            </span>
+            <For each={tools()}>
+              {(tool) => (
+                <span class="bb-fact-chip" data-phase={toolPhase(tool)}>
+                  {tool}
+                </span>
+              )}
+            </For>
+            <span class="bb-fact-chip" data-tone="duration">
+              {formatMs(props.run.ms)}
+            </span>
+            <Show when={props.run.gate}>
+              <span class="bb-fact-chip" data-tone="gate">portão</span>
+            </Show>
+          </div>
 
           <div
             class="bb-adv-sheet-log bb-adv-triage-log"

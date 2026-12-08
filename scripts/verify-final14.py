@@ -217,7 +217,7 @@ async def test_colors():
 async def main():
     await test_sheet(785, "dark", 440, 560)
     await test_sheet(785, "light", 440, 560)
-    await test_sheet(380, "dark", 300, 480)
+    await test_sheet(380, "dark", 348, 480)
     await test_expand()
     await test_colors()
     failed = [line for line in LINES if ": FAIL" in line]

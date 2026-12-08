@@ -394,7 +394,7 @@ async def test_layout():
                     and data["send"]["r"] <= data["left"] + data["w"] - 8
                 )
                 if width == 380:
-                    ok = ok and data["w"] == 300 and data["h"] == 480 and data["left"] == 64 and data["right"] == 16
+                    ok = ok and data["w"] == 348 and data["h"] == 480 and data["left"] == 16 and data["right"] == 16
                 else:
                     ok = ok and data["w"] == 440 and data["h"] == 560
                 check(f"layout sheet {width} {theme}", ok, f"w={data['w']} h={data['h']} left={data['left']} right={data['right']} bottom={data['bottom']} input={data['input']} send={data['send']} over={data['over']}")

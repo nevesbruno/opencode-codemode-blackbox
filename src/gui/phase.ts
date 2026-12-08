@@ -18,3 +18,14 @@ export function phaseColor(phase: RunPhase): string {
 export function runPhaseColor(run: Pick<InspectRun, "status" | "gate" | "kind">): string {
   return phaseColor(runPhase(run))
 }
+
+const DISCOVER_TOOLS = /^(read|grep|glob|fetch|search|memory|list|webfetch|websearch)$/i
+const EDIT_TOOLS = /^(write|edit|patch|apply|multiedit)$/i
+const VERIFY_TOOLS = /^(shell|bash|bun|npm|test|tsc|pytest|cargo)$/i
+
+export function toolPhase(tool: string): RunPhase {
+  if (DISCOVER_TOOLS.test(tool)) return "discover"
+  if (EDIT_TOOLS.test(tool)) return "edit"
+  if (VERIFY_TOOLS.test(tool)) return "verify"
+  return "neutral"
+}

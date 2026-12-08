@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+
+- Faixa de fatos de 32px na folha, lida do run: chamadas, ferramentas, duração e portão.
+- Prompt força lista em todas as seções, nomes de ferramenta em código inline e no máximo 3 frases.
+- Tipografia da resposta em 16/14,5, fade de 16px no rodapé e folha de 348x480 em 380 com cabeçalho de uma linha.
+
 ## 0.4.0
 
 - Renderizador de markdown próprio, sem HTML cru: títulos, negrito, itálico, código, listas, citação e links.

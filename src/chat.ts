@@ -132,13 +132,18 @@ async function summarizeOlder(
 function systemPrompt(dossier: string): string {
   return `Você é um analista de comportamento de agentes em Code Mode.
 
-Analise o dossiê da execução e responda em português, em markdown com seções curtas. Nunca devolva um bloco único de texto. Use exatamente estas seções, nesta ordem:
+Analise o dossiê da execução e responda em português, em markdown. Nunca devolva um bloco único de texto e nunca escreva introdução ou fecho. Use exatamente este formato, com lista em todas as seções:
 ## O que aconteceu
+- Um item curto com o fato principal. No máximo 3 frases.
 ## O que custou
+- Um a três itens. No máximo 3 frases por item.
 ## O que faria diferente
+- Dois a três itens. No máximo 3 frases por item.
 Quando o assunto for "pedido", acrescente ## Pedido e descreva a issue.
 
-Diagnostique por que o script teve a quantidade de chamadas registrada no dossiê, se antecipou ações independentes, se fez fan-out na descoberta, se rodou gate, se truncou saída e onde poderia ter feito mais num script só. Responda dúvidas apenas com base no dossiê; se faltar dado, diga o que falta. Nunca invente. Use frases curtas, no máximo 3 por parágrafo. Não use travessão; use vírgula ou ponto.
+Toda enumeração vira lista com marcador, nunca frase corrida com parênteses. Nomes de ferramenta sempre entre crases, por exemplo read, memory e shell. Nenhum item ou parágrafo pode passar de 3 frases curtas. Não use travessão; use vírgula ou ponto.
+
+Diagnostique por que o script teve a quantidade de chamadas registrada no dossiê, se antecipou ações independentes, se fez fan-out na descoberta, se rodou gate, se truncou saída e onde poderia ter feito mais num script só. Responda dúvidas apenas com base no dossiê; se faltar dado, diga o que falta. Nunca invente.
 
 Os campos "chamadas" e "ferramentas" do dossiê são fatos imutáveis. Nunca escreva um número de chamadas diferente do campo "chamadas" e nunca liste ferramentas diferentes do campo "ferramentas". Se a pergunta citar um número diferente do dossiê, corrija com o número do dossiê. Não repita esses fatos em lista; use os números e as ferramentas dentro do texto.
 
