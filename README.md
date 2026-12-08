@@ -50,4 +50,10 @@ O especialista responde dúvidas com base no dossiê e, quando o assunto é pedi
 
 As respostas passam por um renderizador próprio que escapa HTML antes de formatar títulos, negrito, itálico, código inline e em bloco, listas, citação e links. A folha mede 440x560 no painel de 785 e 348x480 em 380, arrasta, expande para 92% do painel e volta à posição anterior. Uma faixa de 32px logo abaixo do cabeçalho mostra chamadas, ferramentas, duração e portão lidos do run, com cor por fase, para o especialista não repetir números. A paleta por fase colore chips, badges, selos, ticks e filetes: descobrir em aço, alterar em violeta, validar em âmbar, erro em rosa-vermelho e neutro em cinza.
 
+## Seminário
+
+Cada resposta bem-sucedida do especialista acrescenta uma linha em `~/.local/share/opencode/codemode-insights.jsonl`, com sessão, run, pergunta, resposta e issue resumida. O arquivo rotaciona para `.1` ao passar de 2 MB e falha de escrita não afeta a resposta.
+
+`bun scripts/seminar.ts` lê as últimas duas semanas do JSONL e o banco em modo somente leitura, compara os últimos 7 dias com os 7 anteriores por agente e grava `docs/seminar/AAAA-MM-DD.md`. Sem insights, a análise cai para os scripts do banco. O relatório é sugestão e não altera contrato, guard nem config.
+
 A conversa fica presa ao detalhe e à execução: recolher a folha devolve a bolha com o contador, reabrir mantém o histórico e trocar de execução limpa a conversa. A folha é arrastável pela alça, fica dentro do painel e nunca cobre o fechamento do overlay. Escape fecha a folha, depois o detalhe, depois o overlay. O cliente mantém o resumo e as 8 mensagens mais recentes, e o servidor resume o excedente quando o histórico passa de 12 mensagens.

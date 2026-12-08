@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- Captura de insights em `codemode-insights.jsonl`, com rotação em 2 MB e falha de escrita isolada.
+- Seminário periódico em `scripts/seminar.ts`, com métricas por família, baldes fixos e fallback para scripts.
+- `docs/harness-log.md` e relatório real em `docs/seminar`.
+
 ## 0.4.1
 
 - Faixa de fatos de 32px na folha, lida do run: chamadas, ferramentas, duração e portão.
