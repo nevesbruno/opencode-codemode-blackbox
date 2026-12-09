@@ -121,4 +121,71 @@ describe("seminário", () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  test("edição sem gate conta de 1 a 4 chamadas e ignora quem tem gate", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
+    const insightsPath = join(dir, "insights.jsonl")
+    const dbPath = join(dir, "opencode.db")
+    try {
+      writeFileSync(insightsPath, "")
+      makeDb(dbPath, [
+        { id: "edit_1", created: NOW.getTime() - DAY, calls: 1, script: "await tools.edit({ path: 'a.ts' })", gate: false },
+        {
+          id: "edit_2",
+          created: NOW.getTime() - DAY,
+          calls: 2,
+          script: 'await tools["edit"]({ path: "b.ts" })',
+          gate: false,
+        },
+        {
+          id: "edit_3",
+          created: NOW.getTime() - DAY,
+          calls: 3,
+          script: "await tools.write({ path: 'c.ts', content: 'x' })",
+          gate: false,
+        },
+        {
+          id: "edit_4",
+          created: NOW.getTime() - DAY,
+          calls: 4,
+          script: 'await tools["write"]({ path: "d.ts", content: "x" })',
+          gate: false,
+        },
+        {
+          id: "gated",
+          created: NOW.getTime() - DAY,
+          calls: 1,
+          script:
+            "await tools.edit({ path: 'e.ts' })\nconst t = await tools.shell({ command: 'npm test' })\nif (t.exitCode !== 0) return t",
+          gate: true,
+        },
+      ])
+      const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
+      expect(result.mode).toBe("scripts")
+      expect(result.content).toContain("edição sem gate (4)")
+      expect(result.content).not.toContain("duas chamadas")
+      expect(result.leader).toBe("edição sem gate")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("dois scripts de edição sem gate não formam padrão dominante", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
+    const insightsPath = join(dir, "insights.jsonl")
+    const dbPath = join(dir, "opencode.db")
+    try {
+      writeFileSync(insightsPath, "")
+      makeDb(dbPath, [
+        { id: "edit_1", created: NOW.getTime() - DAY, calls: 1, script: "await tools.edit({ path: 'a.ts' })", gate: false },
+        { id: "edit_2", created: NOW.getTime() - DAY, calls: 2, script: "await tools.edit({ path: 'b.ts' })", gate: false },
+      ])
+      const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
+      expect(result.mode).toBe("scripts")
+      expect(result.leader).toBeNull()
+      expect(result.content).toContain("Sem padrão dominante")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

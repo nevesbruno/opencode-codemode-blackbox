@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- "edição sem gate" conta todo script com edit, write ou apply_patch sem teste com `exitCode`, de 1 a N chamadas, inclusive na notação `tools["edit"]`.
+- Remove "duas chamadas sequenciais": mede latência intra-script, não round-trip de modelo, e não infere dependência nem estado.
+- Padrão dominante exige pelo menos 3 ocorrências.
+
 ## 0.4.2
 
 - Captura de insights em `codemode-insights.jsonl`, com rotação em 2 MB e falha de escrita isolada.

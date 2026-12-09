@@ -98,6 +98,8 @@ function hasGate(code: string): boolean {
   return /cargo test|npm test|pytest|vitest|tests\/.*\.sh/.test(code)
 }
 
+const EDIT_CALL = /\btools(?:\.(?:edit|write|apply_patch)\b|\[\s*["'](?:edit|write|apply_patch)["']\s*\])/
+
 export function readInsights(path: string, since: number): Insight[] {
   if (!existsSync(path)) return []
   const rows: Insight[] = []
@@ -252,11 +254,6 @@ function candidateFor(name: string): { change: string; target: string } {
         change: "Exigir gate no fim de todo execute que altera arquivo.",
         target: "taxa de gate",
       }
-    case "duas chamadas sequenciais":
-      return {
-        change: "Agrupar chamadas sem dependência aparente num único execute com fan-out.",
-        target: "média de chamadas",
-      }
     default:
       return {
         change: "Reduzir chamadas repetidas no mesmo execute.",
@@ -291,14 +288,10 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
       : [
           {
             name: "edição sem gate",
-            items: runs.filter(
-              (run) => run.calls === 1 && /tools\.(edit|write|apply_patch)\b/.test(run.script) && !run.gate,
-            ),
+            items: runs.filter((run) => EDIT_CALL.test(run.script) && !run.gate),
           },
-          {
-            name: "duas chamadas sequenciais",
-            items: runs.filter((run) => run.calls === 2 && !run.parallel),
-          },
+          // "duas chamadas sequenciais" mediria latência intra-script, não round-trip de
+          // modelo, e não infere dependência nem estado; por isso saiu do seminário.
         ]
 
   let leader: string | null = null
@@ -318,7 +311,7 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
       }
     }
   }
-  const dominant = leader !== null && leaderCount > 3
+  const dominant = leader !== null && leaderCount >= 3
   const date = day(nowMs)
   const lines: string[] = [
     `# Seminário Code Mode · ${date}`,
@@ -358,7 +351,7 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
     lines.push("## Análise direta de scripts", "")
     lines.push(
       "JSONL vazio ou ausente. O relatório caiu para leitura dos scripts no banco.",
-      "Heurística de sequência: duas chamadas sem Promise.all, sem inferir dependência de dados.",
+      "Heurística de edição: script com edit, write ou apply_patch e sem teste com exitCode.",
       "",
     )
     for (const pattern of patterns) {
