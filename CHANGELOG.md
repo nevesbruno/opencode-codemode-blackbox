@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0
+
+- GUI migrada do bundle Electron `.cjs` para o contrato de GUI plugin 1.22: `gui/plugin.toml` + `gui/init.ts`, carregados direto pelo desktop.
+- `@opencode/plugin` atualizado para 2.6.5; Vite, Solid e o bundle `dist/gui-experimental.cjs` removidos.
+- Telas portadas: painel com fita de fases, métricas com drill-down, detalhe em janela, triagem com selos e cartão de issue.
+- Lista empilhada abaixo de 840 e master-detail a partir de 840; escala tipográfica e paleta por fase preservadas.
+- RPC do servidor inalterado, chamado pela GUI via `Server.RpcAsync`.
+- Preview Vite removido; validação por schema do `plugin.toml` e typecheck contra os tipos do contrato.
+- Testes novos para o parser de markdown e o modelo da GUI; 43 testes verdes.
+
 ## 0.5.0
 
 - "edição sem gate" conta todo script com edit, write ou apply_patch sem teste com `exitCode`, de 1 a N chamadas, inclusive na notação `tools["edit"]`.

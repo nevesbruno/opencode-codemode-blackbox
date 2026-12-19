@@ -122,3 +122,114 @@ export function renderMarkdown(markdown: string): string {
   flush()
   return html.join("")
 }
+
+export interface InlineToken {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  code?: boolean
+  href?: string
+}
+
+const INLINE =
+  /`([^`\n]+)`|\*\*([^*]+)\*\*|\*([^*\n]+)\*|_([^_\n]+)_|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g
+
+export function parseInline(value: string): InlineToken[] {
+  const tokens: InlineToken[] = []
+  let last = 0
+  for (const match of value.matchAll(INLINE)) {
+    const index = match.index ?? 0
+    if (index > last) tokens.push({ text: value.slice(last, index) })
+    if (match[1] !== undefined) tokens.push({ text: match[1], code: true })
+    else if (match[2] !== undefined) tokens.push({ text: match[2], bold: true })
+    else if (match[3] !== undefined) tokens.push({ text: match[3], italic: true })
+    else if (match[4] !== undefined) tokens.push({ text: match[4], italic: true })
+    else if (match[5] !== undefined) tokens.push({ text: match[5], href: match[6] })
+    last = index + match[0].length
+  }
+  if (last < value.length) tokens.push({ text: value.slice(last) })
+  return tokens
+}
+
+export type MdBlock =
+  | { type: "paragraph"; text: string }
+  | { type: "heading"; level: number; text: string }
+  | { type: "list"; ordered: boolean; items: string[] }
+  | { type: "quote"; text: string }
+  | { type: "rule" }
+  | { type: "code"; language: string; code: string }
+
+export function parseMarkdown(markdown: string): MdBlock[] {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n")
+  const blocks: MdBlock[] = []
+  let paragraph: string[] = []
+  const flush = () => {
+    if (paragraph.length === 0) return
+    blocks.push({ type: "paragraph", text: paragraph.join(" ") })
+    paragraph = []
+  }
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]
+    const fence = line.match(/^`{3}([\w+-]*)\s*$/)
+    if (fence) {
+      flush()
+      const code: string[] = []
+      index += 1
+      while (index < lines.length && !/^`{3}\s*$/.test(lines[index])) {
+        code.push(lines[index])
+        index += 1
+      }
+      blocks.push({ type: "code", language: fence[1] ?? "", code: code.join("\n") })
+      continue
+    }
+    if (!line.trim()) {
+      flush()
+      continue
+    }
+    const heading = line.match(/^(#{1,4})\s+(.*)$/)
+    if (heading) {
+      flush()
+      blocks.push({ type: "heading", level: heading[1].length, text: heading[2] })
+      continue
+    }
+    if (/^\s*(?:>|&gt;)\s?/.test(line)) {
+      flush()
+      const quote: string[] = []
+      while (index < lines.length && /^\s*(?:>|&gt;)\s?/.test(lines[index])) {
+        quote.push(lines[index].replace(/^\s*(?:>|&gt;)\s?/, ""))
+        index += 1
+      }
+      index -= 1
+      blocks.push({ type: "quote", text: quote.join(" ") })
+      continue
+    }
+    if (/^---+$/.test(line) || /^\*\*\*+$/.test(line)) {
+      flush()
+      blocks.push({ type: "rule" })
+      continue
+    }
+    const unordered = line.match(/^\s*[-*+]\s+(.*)$/)
+    const ordered = line.match(/^\s*\d+\.\s+(.*)$/)
+    if (unordered || ordered) {
+      flush()
+      const orderedList = Boolean(ordered)
+      const items: string[] = []
+      while (index < lines.length) {
+        const nextUnordered = lines[index].match(/^\s*[-*+]\s+(.*)$/)
+        const nextOrdered = lines[index].match(/^\s*\d+\.\s+(.*)$/)
+        const item = orderedList ? nextOrdered : nextUnordered
+        if (!item) break
+        items.push(item[1] ?? "")
+        index += 1
+      }
+      index -= 1
+      blocks.push({ type: "list", ordered: orderedList, items })
+      continue
+    }
+    paragraph.push(line)
+  }
+  flush()
+  return blocks
+}
+

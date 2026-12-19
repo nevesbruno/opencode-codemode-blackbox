@@ -1,0 +1,116 @@
+import ui from "@opencode/ui"
+import { parseInline, parseMarkdown, type InlineToken } from "./lib/markdown"
+import type { RunPhase } from "./theme"
+import { TYPE, phaseHex } from "./theme"
+
+export function phaseColor(phase: RunPhase, dark: boolean): Color {
+  return ui.hex(phaseHex(phase, dark))
+}
+
+export function pill(
+  text: string,
+  opts: { color?: Color; fill?: Color; mono?: boolean; size?: number } = {},
+): UiNode {
+  return ui.row(
+    { px: 6, h: 18, radius: 9, align: "center", shrink: true, fill: opts.fill ?? "surface-2" },
+    [ui.text(text, { size: opts.size ?? TYPE.label, mono: opts.mono, color: opts.color ?? "text-weak", noWrap: true })],
+  )
+}
+
+export function label(text: string, opts: { color?: Color; grow?: number } = {}): UiNode {
+  return ui.text(text, { size: TYPE.label, color: opts.color ?? "text-weaker", weight: "medium", grow: opts.grow })
+}
+
+export function stat(title: string, value: string, sub?: string, color?: Color): UiNode {
+  return ui.col({ gap: 1, grow: 1, minW: 90 }, [
+    ui.text(title, { size: TYPE.label, color: "text-faint" }),
+    ui.text(value, { size: TYPE.secondary, weight: "semibold", color, tabular: true }),
+    sub ? ui.text(sub, { size: TYPE.label, color: "text-weak", truncate: true }) : null,
+  ])
+}
+
+export function bar(share: number, color: Color, height = 6): UiNode {
+  const pct = Math.max(0, Math.min(100, share))
+  return ui.row({ w: "full", h: height, radius: height / 2, fill: "surface-3" }, [
+    ui.box({ w: `${pct}%`, h: height, radius: height / 2, fill: color }),
+  ])
+}
+
+export function button(
+  view: View,
+  text: string,
+  onPress: () => void,
+  opts: { icon?: IconName; variant?: ButtonVariant; size?: ControlSize; disabled?: boolean } = {},
+): UiNode {
+  return ui.button({
+    text,
+    icon: opts.icon,
+    variant: opts.variant ?? "neutral",
+    size: opts.size ?? "small",
+    disabled: opts.disabled,
+    onPress: view.Handler(() => onPress()),
+  })
+}
+
+function richItems(tokens: InlineToken[]): UiRichItem[] {
+  return tokens.map((token) => ({
+    text: token.text,
+    bold: token.bold,
+    italic: token.italic,
+    mono: token.code,
+    underline: token.href ? true : undefined,
+    href: token.href,
+  }))
+}
+
+export function md(
+  view: View,
+  source: string,
+  opts: { size?: number; onLink?: (href: string) => void } = {},
+): UiNode {
+  const size = opts.size ?? TYPE.body
+  const onLink = opts.onLink
+    ? view.Handler((event: UiEvent) => {
+        const href = event.path ?? event.text ?? ""
+        if (href) opts.onLink?.(href)
+      })
+    : undefined
+  return ui.col(
+    { gap: 6, w: "full" },
+    parseMarkdown(source).map((block) => {
+      switch (block.type) {
+        case "heading":
+          return ui.text(block.text, {
+            size: block.level <= 2 ? TYPE.title : size + 1,
+            weight: "semibold",
+            wrap: true,
+          })
+        case "paragraph":
+          return ui.rich(richItems(parseInline(block.text)), { size, wrap: true, onLink })
+        case "quote":
+          return ui.row({ gap: 6, align: "stretch" }, [
+            ui.box({ w: 2, fill: "border-weak" }),
+            ui.rich(richItems(parseInline(block.text)), { size, color: "text-weak", wrap: true }),
+          ])
+        case "rule":
+          return ui.divider()
+        case "code":
+          return ui.code({ content: block.code, language: block.language || "texto", wrap: true })
+        case "list":
+          return ui.col(
+            { gap: 3 },
+            block.items.map((item, index) =>
+              ui.row({ gap: 6, align: "start" }, [
+                ui.text(block.ordered ? `${index + 1}.` : "\u2022", {
+                  size,
+                  color: "text-faint",
+                  mono: block.ordered,
+                }),
+                ui.rich(richItems(parseInline(item)), { size, wrap: true, onLink }),
+              ]),
+            ),
+          )
+      }
+    }),
+  )
+}

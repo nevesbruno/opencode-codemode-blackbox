@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { renderMarkdown } from "../src/gui/markdown"
+import { renderMarkdown } from "../gui/lib/markdown"
 
 describe("renderMarkdown", () => {
   test("renderiza títulos de seção e subtítulo", () => {

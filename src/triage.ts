@@ -1,4 +1,4 @@
-import { formatAverage, formatBytes, formatClock, formatMs, formatPercent } from "./gui/format"
+import { formatAverage, formatBytes, formatClock, formatMs, formatPercent } from "./format"
 import type { InspectRun, InspectSession, InspectTotals } from "./inspect"
 
 export type ChatRole = "user" | "assistant"

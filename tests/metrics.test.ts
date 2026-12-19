@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { inspectSession } from "../src/inspect"
-import { formatAverage, formatBytes, formatPercent } from "../src/gui/format"
+import { formatAverage, formatBytes, formatPercent } from "../gui/lib/format"
 import {
   average,
   bucketSum,
@@ -15,7 +15,7 @@ import {
   outputBuckets,
   rhythmBlocks,
   type MetricsTotals,
-} from "../src/gui/metrics-model"
+} from "../gui/lib/metrics-model"
 
 describe("média móvel", () => {
   test("usa as últimas 20 execuções", () => {

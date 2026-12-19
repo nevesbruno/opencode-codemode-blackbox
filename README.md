@@ -3,31 +3,39 @@
 Painel lateral do OpenCode Desktop para observar o uso do Code Mode por sessão.
 
 - Lê o SQLite em modo somente leitura, sem coletor e sem escrita.
-- Polling de 2 s só enquanto o painel está montado e não pausado.
+- Atualiza por evento da sessão e por polling de 2 s enquanto a aba está focada e não pausada.
 - RPC `codemode-panel.inspect`, com script e saída completos para o detalhe.
 - RPC `codemode-panel.chat`, especialista por execução com dossiê readonly e issues.
-- Aba `Blackbox` em `side`, 380 px, com comando e item no menu `+`.
+- Aba `Blackbox` em `side`, 380 px, com comando e item no menu `session.panel`.
 
 ## Estrutura
 
 - `src/inspect.ts`: consulta SQLite readonly e agrega a sessão inteira.
 - `src/rpc.ts` e `src/index.ts`: contrato e registro do RPC.
-- `src/gui.tsx`: registra `Panel`, `Command`, `MenuItem` e `Style`.
-- `src/gui/`: componentes Solid, fita de ticks, CSS e formatadores.
-- `preview/`: app Vite separado, alimentado por `preview/fixture.json`.
+- `src/chat.ts`, `src/triage.ts`, `src/insights.ts`: especialista, dossiê e captura de insights.
+- `gui/plugin.toml` e `gui/init.ts`: GUI plugin no contrato 1.22, carregada direto pelo desktop.
+- `gui/panel.ts`, `gui/metrics.ts`, `gui/detail.ts`, `gui/triage.ts`, `gui/tape.ts`: telas.
+- `gui/lib/`: markdown, formatadores, modelo de métricas e fases (lógica pura, testada).
+- `tests/`: servidor e lógica pura da GUI.
 
-## Build
+## Validação
 
 ```bash
-bun run build
-bun run preview
+bun test
+bun run typecheck
+bun run validate:gui
 ```
 
-O bundle do painel sai em `dist/gui-experimental.cjs`. O preview sai em
-`preview/dist/index.html` como HTML único, para abrir em `file://`, e aceita
-`?theme=dark|light`, `?mode=data|expanded|empty|loading|error` e
-`?width=380|420`. Os dois scripts usam `--configLoader runner`; o esbuild
-padrão lê o `package.json` pai, que está inválido fora deste pacote.
+`typecheck` roda o tsconfig do servidor e o da GUI contra os tipos do contrato
+1.22 em `node_modules/@opencode/plugin/gui-experimental`. `validate:gui` confere
+`gui/plugin.toml` contra `plugin.schema.json`.
+
+## Recarga
+
+Depois de instalar ou alterar a pasta `gui/`, abra
+**Settings > Extensions > Plugins**, encontre `Blackbox` e use **Reload** (ou
+mantenha o desktop com `--plugin-hot` para recarregar ao salvar um arquivo).
+Não é preciso reiniciar o desktop nem o servidor.
 
 ## Auto-referência do pacote
 
@@ -44,16 +52,47 @@ transação de escrita no código.
 
 ## Triagem
 
-No detalhe de uma execução, uma bolha de 52 px no canto inferior direito abre a folha `triagem`, que conversa com um especialista que lê o dossiê do execute: sessão, agente, chamadas, loops, paralelo, gate, bytes, duração, status, ferramentas, script de até 4 KB e saída de até 2 KB, sempre com corte explícito. O contexto da sessão inclui totais, taxa de chamada única, média e faixa da execução.
+No detalhe de uma execução, uma bolha de 52 px com contador abre a folha
+`triagem`, um diálogo do host que conversa com um especialista que lê o dossiê
+do execute: sessão, agente, chamadas, loops, paralelo, gate, bytes, duração,
+status, ferramentas, script de até 4 KB e saída de até 2 KB, sempre com corte
+explícito. O contexto da sessão inclui totais, taxa de chamada única, média e
+faixa da execução.
 
-O especialista responde dúvidas com base no dossiê e, quando o assunto é pedido, devolve uma issue com título, corpo markdown e label. O dossiê abre com os fatos imutáveis de `chamadas` e `ferramentas`; o prompt proíbe contradizer esses números e manda corrigir a pergunta quando ela cita outro valor. O botão `abrir issue` usa `ctx.system.openExternal` para abrir `nevesbruno/codemode-blackbox/issues/new` com a issue pronta, truncada para caber em 7 KB. Nenhuma chave é registrada em log.
+O especialista responde dúvidas com base no dossiê e, quando o assunto é pedido,
+devolve uma issue com título, corpo markdown e label. O dossiê abre com os fatos
+imutáveis de `chamadas` e `ferramentas`; o prompt proíbe contradizer esses
+números e manda corrigir a pergunta quando ela cita outro valor. O botão
+`abrir issue` usa `System.OpenExternal` para abrir
+`nevesbruno/codemode-blackbox/issues/new` com a issue pronta, truncada para
+caber em 7 KB. Nenhuma chave é registrada em log.
 
-As respostas passam por um renderizador próprio que escapa HTML antes de formatar títulos, negrito, itálico, código inline e em bloco, listas, citação e links. A folha mede 440x560 no painel de 785 e 348x480 em 380, arrasta, expande para 92% do painel e volta à posição anterior. Uma faixa de 32px logo abaixo do cabeçalho mostra chamadas, ferramentas, duração e portão lidos do run, com cor por fase, para o especialista não repetir números. A paleta por fase colore chips, badges, selos, ticks e filetes: descobrir em aço, alterar em violeta, validar em âmbar, erro em rosa-vermelho e neutro em cinza.
+As respostas passam por um renderizador próprio: `parseMarkdown` separa blocos e
+`parseInline` separa negrito, itálico, código e links, e a GUI monta nós
+`ui.rich`/`ui.code` sem HTML cru. A faixa de fatos logo abaixo do cabeçalho
+mostra chamadas, ferramentas, duração, saída, portão e status lidos do run, com
+cor por fase. A paleta por fase colore filetes, ticks e selos: descobrir em aço,
+alterar em violeta, validar em âmbar, erro em rosa-vermelho e neutro em cinza.
+
+## Métricas
+
+O botão `métricas` abre o overlay com resumo, chamadas, média, ritmo, saída e
+subagentes. O gráfico de chamadas por execução aceita drill-down por ponto,
+faixa, bloco de ritmo e lista, e o detalhe mostra script e saída com anterior e
+próximo.
 
 ## Seminário
 
-Cada resposta bem-sucedida do especialista acrescenta uma linha em `~/.local/share/opencode/codemode-insights.jsonl`, com sessão, run, pergunta, resposta e issue resumida. O arquivo rotaciona para `.1` ao passar de 2 MB e falha de escrita não afeta a resposta.
+Cada resposta bem-sucedida do especialista acrescenta uma linha em
+`~/.local/share/opencode/codemode-insights.jsonl`, com sessão, run, pergunta,
+resposta e issue resumida. O arquivo rotaciona para `.1` ao passar de 2 MB e
+falha de escrita não afeta a resposta.
 
-`bun scripts/seminar.ts` lê as últimas duas semanas do JSONL e o banco em modo somente leitura, compara os últimos 7 dias com os 7 anteriores por agente e grava `docs/seminar/AAAA-MM-DD.md`. Sem insights, a análise cai para os scripts do banco. O relatório é sugestão e não altera contrato, guard nem config.
+`bun scripts/seminar.ts` lê as últimas duas semanas do JSONL e o banco em modo
+somente leitura, compara os últimos 7 dias com os 7 anteriores por agente e grava
+`docs/seminar/AAAA-MM-DD.md`. Sem insights, a análise cai para os scripts do
+banco. O relatório é sugestão e não altera contrato, guard nem config.
 
-A conversa fica presa ao detalhe e à execução: recolher a folha devolve a bolha com o contador, reabrir mantém o histórico e trocar de execução limpa a conversa. A folha é arrastável pela alça, fica dentro do painel e nunca cobre o fechamento do overlay. Escape fecha a folha, depois o detalhe, depois o overlay. O cliente mantém o resumo e as 8 mensagens mais recentes, e o servidor resume o excedente quando o histórico passa de 12 mensagens.
+A conversa fica presa à execução: reabrir mantém o histórico e trocar de execução
+limpa a conversa. O cliente mantém o resumo e as 8 mensagens mais recentes, e o
+servidor resume o excedente quando o histórico passa de 12 mensagens.

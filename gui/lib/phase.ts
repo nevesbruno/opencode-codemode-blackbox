@@ -1,22 +1,16 @@
-import type { InspectRun } from "../rpc"
+import type { RunPhase } from "../theme"
 
-export type RunPhase = "discover" | "edit" | "verify" | "error" | "neutral"
+export type { RunPhase }
 
-export function runPhase(run: Pick<InspectRun, "status" | "gate" | "kind">): RunPhase {
+type RunShape = { status: string; gate: boolean; kind: string }
+
+export function runPhase(run: RunShape): RunPhase {
   if (run.status === "error") return "error"
   if (run.gate) return "verify"
   if (run.kind === "discover") return "discover"
   if (run.kind === "edit") return "edit"
   if (run.kind === "verify") return "verify"
   return "neutral"
-}
-
-export function phaseColor(phase: RunPhase): string {
-  return `var(--bb-ph-${phase})`
-}
-
-export function runPhaseColor(run: Pick<InspectRun, "status" | "gate" | "kind">): string {
-  return phaseColor(runPhase(run))
 }
 
 const DISCOVER_TOOLS = /^(read|grep|glob|fetch|search|memory|list|webfetch|websearch)$/i
