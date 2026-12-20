@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2
+
+- GUI compatível com o sandbox do desktop: `format.ts` sem `Intl` e sem `toLocale`, com agrupamento pt-BR, notação compacta e relógio implementados localmente.
+- Teste estático barra globais ausentes no psychoscript em `gui/**/*.ts`; formatação coberta com valores exatos.
+
 ## 0.6.1
 
 - Seminário conta só execuções com `state.status = completed`; abortos ficam fora das métricas e aparecem em uma linha própria quando existem.
