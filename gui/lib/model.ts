@@ -91,7 +91,15 @@ export function isSingle(run: Run): boolean {
   return run.calls <= 1 && run.loops === 0
 }
 
-export function visibleRuns(runs: readonly Run[], filter: Filter): Run[] {
+export function rpcPayload<T>(json: unknown): T | null {
+  if (!json || typeof json !== "object") return null
+  const record = json as Record<string, unknown>
+  if ("output" in record) return (record.output as T | undefined) ?? null
+  return record as T
+}
+
+export function visibleRuns(runs: readonly Run[] | undefined, filter: Filter): Run[] {
+  if (!runs) return []
   if (filter === "single") return runs.filter(isSingle)
   if (filter === "errors") return runs.filter((run) => run.status === "error" || Boolean(run.error))
   return [...runs]

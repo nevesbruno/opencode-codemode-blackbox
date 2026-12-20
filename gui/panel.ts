@@ -38,9 +38,9 @@ export function renderPanel(view: View, props: PanelProps, ctx: WindowContext): 
 }
 
 function build(view: View, props: PanelProps, st: PanelState, ctx: WindowContext): UiNode {
-  const runs = st.data ? visibleRuns(st.data.runs, st.filter) : []
-  const selected = st.selected ? (st.data?.runs.find((run) => run.id === st.selected) ?? null) : null
-  const expanded = st.expanded ? (st.data?.runs.find((run) => run.id === st.expanded) ?? null) : null
+  const runs = visibleRuns(st.data?.runs, st.filter)
+  const selected = st.selected ? (st.data?.runs?.find((run) => run.id === st.selected) ?? null) : null
+  const expanded = st.expanded ? (st.data?.runs?.find((run) => run.id === st.expanded) ?? null) : null
   const wide = props.width >= 840
   return ui.col({ w: "full", h: "full", fill: "bg-base" }, [
     header(view, st, ctx),

@@ -361,7 +361,7 @@ function runList(view: View, st: PanelState, runs: Run[], origin: NonNullable<Pa
 }
 
 function detailView(view: View, ctx: WindowContext, st: PanelState): UiNode {
-  const run = st.data?.runs.find((item) => item.id === st.metricRun)
+  const run = st.data?.runs?.find((item) => item.id === st.metricRun)
   if (!run) {
     return ui.col({ pad: 12, gap: 6 }, [
       ui.text("execução não encontrada", { size: TYPE.meta, color: "text-weak" }),

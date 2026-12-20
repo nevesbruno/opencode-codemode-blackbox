@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3
+
+- GUI desembrulha o envelope `output` das respostas RPC de `inspect` e `chat`, então `runs`, `selected`, `expanded`, `metricRun` e `reply` deixam de ficar undefined.
+- `visibleRuns` aceita lista ausente e devolve lista vazia; testes cobrem o normalizador e esse caso.
+
 ## 0.6.2
 
 - GUI compatível com o sandbox do desktop: `format.ts` sem `Intl` e sem `toLocale`, com agrupamento pt-BR, notação compacta e relógio implementados localmente.

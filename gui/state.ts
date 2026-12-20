@@ -1,4 +1,4 @@
-import { errorText, summaryFor, type ChatMessage, type ChatResult, type Filter, type InspectResult } from "./lib/model"
+import { errorText, rpcPayload, summaryFor, type ChatMessage, type ChatResult, type Filter, type InspectResult } from "./lib/model"
 
 export type MetricsSection = "summary" | "calls" | "average" | "rhythm" | "output" | "subagents"
 
@@ -114,15 +114,16 @@ export function load(ctx: WindowContext, st: PanelState): void {
     })
     st.loading = false
     st.rev += 1
-    if (res.ok && res.json) {
-      st.data = res.json
+    const payload = rpcPayload<InspectResult>(res.json)
+    if (res.ok && payload) {
+      st.data = payload
       st.error = null
       st.updated = Date.now()
-      if (st.selected && !res.json.runs.some((run) => run.id === st.selected)) st.selected = null
-      if (st.expanded && !res.json.runs.some((run) => run.id === st.expanded)) st.expanded = null
-      if (st.metricRun && !res.json.runs.some((run) => run.id === st.metricRun)) st.metricRun = null
+      if (st.selected && !payload.runs?.some((run) => run.id === st.selected)) st.selected = null
+      if (st.expanded && !payload.runs?.some((run) => run.id === st.expanded)) st.expanded = null
+      if (st.metricRun && !payload.runs?.some((run) => run.id === st.metricRun)) st.metricRun = null
     } else {
-      st.error = res.error ?? errorText(res.json)
+      st.error = res.error ?? errorText(payload ?? res.json)
     }
     st.changed.Fire()
   })
@@ -208,12 +209,13 @@ export function sendChat(ctx: WindowContext, st: PanelState): void {
       summary: summaryFor(st.data),
     })
     st.triage.sending = false
-    if (res.ok && res.json) {
-      st.triage.result = res.json
-      if (res.json.reply) st.triage.history = [...st.triage.history, { role: "assistant", content: res.json.reply }]
-      if (res.json.error) st.triage.error = res.json.error
+    const payload = rpcPayload<ChatResult>(res.json)
+    if (res.ok && payload) {
+      st.triage.result = payload
+      if (payload.reply) st.triage.history = [...st.triage.history, { role: "assistant", content: payload.reply }]
+      if (payload.error) st.triage.error = payload.error
     } else {
-      st.triage.error = res.error ?? errorText(res.json)
+      st.triage.error = res.error ?? errorText(payload ?? res.json)
     }
     st.changed.Fire()
   })
