@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Seminário conta só execuções com `state.status = completed`; abortos ficam fora das métricas e aparecem em uma linha própria quando existem.
+
 ## 0.6.0
 
 - GUI migrada do bundle Electron `.cjs` para o contrato de GUI plugin 1.22: `gui/plugin.toml` + `gui/init.ts`, carregados direto pelo desktop.

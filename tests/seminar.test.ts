@@ -8,7 +8,10 @@ import { runSeminar } from "../scripts/seminar"
 const NOW = new Date("2026-12-07T12:00:00.000Z")
 const DAY = 24 * 60 * 60 * 1000
 
-function makeDb(path: string, runs: { id: string; created: number; calls: number; script: string; gate: boolean }[]): void {
+function makeDb(
+  path: string,
+  runs: { id: string; created: number; calls: number; script: string; gate: boolean; status?: string }[],
+): void {
   const db = new Database(path)
   try {
     db.exec(`
@@ -25,7 +28,7 @@ function makeDb(path: string, runs: { id: string; created: number; calls: number
         state: {
           input: { code: run.script },
           content: [{ type: "text", text: "ok" }],
-          status: "completed",
+          status: run.status ?? "completed",
           metadata: { toolCalls: calls },
         },
       }
@@ -71,6 +74,32 @@ describe("seminário", () => {
       expect(result.content).toContain("run_1")
       expect(result.content).toContain("Mudança candidata")
       expect(result.path.endsWith("2026-12-07.md")).toBe(true)
+      expect(result.content).not.toContain("Abortos na janela")
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  test("execute abortado fica fora das métricas e a linha de abortos aparece", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
+    const insightsPath = join(dir, "insights.jsonl")
+    const dbPath = join(dir, "opencode.db")
+    try {
+      writeFileSync(insightsPath, "")
+      makeDb(dbPath, [
+        { id: "ok_1", created: NOW.getTime() - DAY, calls: 2, script: "await tools.read({ path: 'a' })", gate: false },
+        {
+          id: "abort_1",
+          created: NOW.getTime() - DAY,
+          calls: 9,
+          script: "const t = await tools.shell({ command: 'npm test' })\nif (t.exitCode !== 0) return t",
+          gate: true,
+          status: "error",
+        },
+      ])
+      const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
+      expect(result.content).toContain("Abortos na janela: 1 (fora das métricas).")
+      expect(result.content).toContain("| build | 1 | 0 | 0% | 0% | 0% | 0% | 2,0 | 0 |")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

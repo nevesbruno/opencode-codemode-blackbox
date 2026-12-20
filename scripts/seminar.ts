@@ -26,6 +26,11 @@ export interface SeminarRun {
   script: string
 }
 
+export interface LoadedRuns {
+  runs: SeminarRun[]
+  aborted: number
+}
+
 export interface SeminarOptions {
   insightsPath?: string
   dbPath?: string
@@ -126,8 +131,8 @@ export function readInsights(path: string, since: number): Insight[] {
   return rows
 }
 
-export function loadRuns(dbPath: string, since: number): SeminarRun[] {
-  if (!existsSync(dbPath)) return []
+export function loadRuns(dbPath: string, since: number): LoadedRuns {
+  if (!existsSync(dbPath)) return { runs: [], aborted: 0 }
   let db: Database | undefined
   try {
     db = new Database(dbPath, { readonly: true, create: false })
@@ -142,12 +147,17 @@ export function loadRuns(dbPath: string, since: number): SeminarRun[] {
            AND COALESCE(CAST(json_extract(sp.data, '$.time.created') AS INTEGER), sp.time_created) >= ?`,
       )
       .all(since)
-    return rows.flatMap((row) => {
+    let aborted = 0
+    const runs = rows.flatMap((row) => {
       try {
         const data = JSON.parse(row.data) as {
           id?: string
           time?: { created?: number }
-          state?: { input?: { code?: string }; metadata?: { toolCalls?: unknown } }
+          state?: { input?: { code?: string }; status?: unknown; metadata?: { toolCalls?: unknown } }
+        }
+        if (data.state?.status !== "completed") {
+          aborted += 1
+          return []
         }
         const script = data.state?.input?.code ?? ""
         const created = Number(data.time?.created ?? row.time_created)
@@ -168,8 +178,9 @@ export function loadRuns(dbPath: string, since: number): SeminarRun[] {
         return []
       }
     })
+    return { runs, aborted }
   } catch {
-    return []
+    return { runs: [], aborted: 0 }
   } finally {
     db?.close()
   }
@@ -269,7 +280,7 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
   const dbPath = options.dbPath ?? databasePath()
   const outDir = options.outDir ?? join(repoRoot(), "docs", "seminar")
   const insights = readInsights(insightsPath, nowMs - 14 * DAY)
-  const runs = loadRuns(dbPath, nowMs - 14 * DAY)
+  const { runs, aborted } = loadRuns(dbPath, nowMs - 14 * DAY)
   const current = familyMetrics(runs, nowMs - 7 * DAY, nowMs)
   const previous = familyMetrics(runs, nowMs - 14 * DAY, nowMs - 7 * DAY)
   const families = [...new Set([...current.keys(), ...previous.keys()])].sort((a, b) => {
@@ -317,6 +328,7 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
     `# Seminário Code Mode · ${date}`,
     "",
     `Janela de insights: ${day(nowMs - 14 * DAY)} a ${date}. Métricas: últimos 7 dias contra os 7 anteriores.`,
+    ...(aborted > 0 ? [`Abortos na janela: ${aborted} (fora das métricas).`] : []),
     "",
     "## Métricas por família",
     "",
