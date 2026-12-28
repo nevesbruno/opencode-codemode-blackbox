@@ -12,10 +12,10 @@
 | `ctx.layout.open/state` | serviço `Layout` (`OpenPanel`, `PanelState`) |
 | `ctx.system.openExternal` | `System.OpenExternal` |
 | `ctx.sessions.current()` | `Sessions.Routed()` |
-| `Panel`, `Command`, `MenuItem` | `ctx.AddPanel`, `ctx.AddCommand`, `ctx.AddMenuItem` |
+| `Panel`, `Command` | `ctx.AddPanel`, `ctx.AddCommand` (o painel já entra pelo lançador padrão) |
 | Overlay de métricas interno ao painel | `ctx.AddDialog` + `Dialog.Open` |
 | Folha de triagem arrastável dentro do painel | `ctx.AddDialog` do host |
-| Detalhe ocupando o painel | master-detail a partir de 840, empilhado abaixo |
+| Detalhe ocupando o painel | master-detail a partir de 840, inline abaixo da linha no estreito e diálogo modal no botão expandir |
 
 ## Contrato
 

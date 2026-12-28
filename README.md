@@ -15,7 +15,7 @@ Painel lateral do OpenCode Desktop para observar o uso do Code Mode por sessão.
 - `src/chat.ts`, `src/triage.ts`, `src/insights.ts`: especialista, dossiê e captura de insights.
 - `plugin.toml` (raiz) e `gui/init.ts`: GUI plugin no contrato 1.22, carregado direto pelo desktop.
 - `gui/panel.ts`, `gui/metrics.ts`, `gui/detail.ts`, `gui/triage.ts`, `gui/tape.ts`: telas.
-- `gui/lib/`: markdown, formatadores, modelo de métricas e fases (lógica pura, testada).
+- `gui/lib/`: markdown, formatadores, modelo de métricas, painel de bordo (`home.ts`) e fases (lógica pura, testada).
 - `tests/`: servidor e lógica pura da GUI.
 
 ## Validação
@@ -44,6 +44,17 @@ O resolvedor de plugin local do SDK usa `name/subpath`. O link
 `features.rpc` e `features.gui`. O script `scripts/link-self.mjs` recria o link
 e roda no `postinstall`.
 
+## Home
+
+A aba abre no estilo painel de bordo:
+
+- KPIs 2x2: Execuções (total, únicas e share em 1 chamada), Erros (erros, loops e truncadas), Mediana de comandos por execução da sessão inteira (`medianCalls` no SQL) e Máx chamadas da execução com mais chamadas da sessão (`maxCalls` no SQL).
+- Alerta de loops clicável: mostra a execução com mais loops e abre/foca a própria linha, rolando a fita até ela.
+- Gráfico cronológico de duração por fase com barras clicáveis e legenda.
+- Fita recente em lista virtual (`ui.virtualList` + `scrollToIndex`), com filtros todas / 1 chamada / erros, pausar, atualizar e métricas.
+- Detalhe inline no estreito (card abaixo da linha selecionada) e master-detail a partir de 840 px, com abas script/saída, banner de erro, fechar, expandir, métricas e triagem.
+- Subagentes diretos recolhíveis e estados de carregando, pausado, erro de leitura e sessão vazia.
+
 ## Leitura
 
 `inspect` abre o banco com `{ readonly: true }`, aplica `PRAGMA query_only = ON`
@@ -53,7 +64,9 @@ transação de escrita no código.
 ## Triagem
 
 No detalhe de uma execução, uma bolha de 52 px com contador abre a folha
-`triagem`, um diálogo do host que conversa com um especialista que lê o dossiê
+`triagem`, um diálogo do host com botão `Fechar`, mensagem de contexto da
+execução, chips de sugestão sempre disponíveis, cartão de issue com abrir no
+GitHub e copiar, e campo de envio; o especialista lê o dossiê
 do execute: sessão, agente, chamadas, loops, paralelo, gate, bytes, duração,
 status, ferramentas, script de até 4 KB e saída de até 2 KB, sempre com corte
 explícito. O contexto da sessão inclui totais, taxa de chamada única, média e
@@ -76,10 +89,16 @@ alterar em violeta, validar em âmbar, erro em rosa-vermelho e neutro em cinza.
 
 ## Métricas
 
-O botão `métricas` abre o overlay com resumo, chamadas, média, ritmo, saída e
-subagentes. O gráfico de chamadas por execução aceita drill-down por ponto,
-faixa, bloco de ritmo e lista, e o detalhe mostra script e saída com anterior e
-próximo.
+O botão `métricas` abre um diálogo modal do host com quatro abas:
+Resumo (execuções, chamadas, erros, duração, saída, paralelo/gate),
+Gráfico (métrica selecionável entre chamadas, duração e saída, com barras
+clicáveis), Distribuição (buckets 1, 2 a 3, 4 a 10, 11 ou mais) e Execuções.
+Clicar numa barra ou linha abre o drilldown com `voltar para métricas`, fatos,
+abas script/saída e `expandir`.
+
+O detalhe da execução (botão `expandir`) é um diálogo modal do host com
+cabeçalho, fatos, abas script/saída, ações de métricas/triagem e botão
+`Fechar` ligado a `Dialog.Close`.
 
 ## Seminário
 
