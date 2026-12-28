@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0] - 2026-12-27
+
+### Added
+- Home do Blackbox em estilo painel de bordo: KPIs de execucoes, erros, tempo e saida, alerta de loops, grafico cronologico de duracao por fase e fita recente com filtros.
+- Detalhe da execucao em dialogo modal do host com titulo, borda e botao Fechar explicitos.
+
+### Fixed
+- Manifest do plugin movido para plugin.toml na raiz, que e onde o desktop procura a GUI.
+- Janela auxiliar run-detail removida; capability windows removida.
+
 ## [0.6.4] - 2026-12-27
 
 ### Fixed
@@ -86,3 +96,5 @@
 
 - Versão inicial do painel Blackbox.
 - RPC `inspect`, leitura readonly e painel lateral.
+
+
