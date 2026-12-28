@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Valida gui/plugin.toml contra o plugin.schema.json do contrato de GUI."""
+"""Valida plugin.toml (raiz) contra o plugin.schema.json do contrato de GUI."""
 import json
 import re
 import sys
@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-manifest = tomllib.loads((root / "gui" / "plugin.toml").read_text())
+manifest = tomllib.loads((root / "plugin.toml").read_text())
 schema = json.loads(
     (root / "node_modules" / "@opencode" / "plugin" / "gui-experimental" / "plugin.schema.json").read_text()
 )
