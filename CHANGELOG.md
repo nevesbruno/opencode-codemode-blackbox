@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2] - 2026-12-28
+
+### Changed
+- KPI de Tempo substituido por Mediana de comandos por execucao da sessao.
+- KPI de Saida substituido pelo numero de chamadas da execucao com mais chamadas da sessao.
+- Totais calculam medianCalls e maxCalls no SQL da sessao inteira.
+
 ## [0.8.1] - 2026-12-28
 
 ### Fixed
