@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0] - 2026-12-28
+
+### Added
+- Home e fluxos do Blackbox alinhados ao prototipo aprovado: detalhe inline em card com abas script/saida, fechar e banner de erro.
+- Metricas em 4 abas (Resumo, Grafico, Distribuicao, Execucoes) com selecao de metrica, barras clicaveis, buckets e drilldown com voltar.
+- Triagem com contexto inicial da execucao, chips de sugestao, cartao de issue com abrir no GitHub e copiar, e botao Fechar.
+- Dialogo de detalhe com abas, acoes e Fechar explicito; subagentes recolhiveis e estados de carga, pausa, erro e sessao vazia.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added
