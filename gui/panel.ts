@@ -1,10 +1,23 @@
 import ui from "@opencode/ui"
-import { TYPE } from "./theme"
-import { compactCount, formatAge, formatBytes, formatClock, formatCost, formatMs, formatTokens } from "./lib/format"
+import { TYPE, PHASE_LABEL, type RunPhase } from "./theme"
+import {
+  compactCount,
+  formatAge,
+  formatBytes,
+  formatBytesParts,
+  formatClock,
+  formatCost,
+  formatMs,
+  formatMsParts,
+  formatPercent,
+  formatTokens,
+} from "./lib/format"
+import { durationBars, homeStats, loopAlert, type HomeStats, type LoopAlert } from "./lib/home"
 import { actionLabel, runError, visibleRuns, type Filter, type Run } from "./lib/model"
 import { runPhase } from "./lib/phase"
 import { button, phaseColor, pill } from "./kit"
 import {
+  focusRun,
   load,
   openMetrics,
   openTriage,
@@ -18,13 +31,14 @@ import {
   type PanelState,
 } from "./state"
 import { factsStrip, openDetail, runPanes } from "./detail"
-import { renderTape } from "./tape"
 
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "tudo" },
+  { id: "all", label: "todas" },
   { id: "single", label: "1 chamada" },
   { id: "errors", label: "erros" },
 ]
+
+const PHASES: RunPhase[] = ["discover", "edit", "verify", "error", "neutral"]
 
 export function renderPanel(view: View, props: PanelProps, ctx: WindowContext): UiNode | null {
   const st = stateFor(ctx, props.sessionId)
@@ -39,21 +53,33 @@ export function renderPanel(view: View, props: PanelProps, ctx: WindowContext): 
 
 function build(view: View, props: PanelProps, st: PanelState, ctx: WindowContext): UiNode {
   const runs = visibleRuns(st.data?.runs, st.filter)
+  const allRuns = st.data?.runs ?? []
   const selected = st.selected ? (st.data?.runs?.find((run) => run.id === st.selected) ?? null) : null
   const expanded = st.expanded ? (st.data?.runs?.find((run) => run.id === st.expanded) ?? null) : null
   const wide = props.width >= 840
   return ui.col({ w: "full", h: "full", fill: "bg-base" }, [
     header(view, st, ctx),
-    renderTape(view, st.data?.runs ?? []),
     wide
-      ? ui.row({ grow: 1, minH: 0 }, [
-          ui.col({ w: 320, minW: 260, h: "full", border: "border-weak", borderWidth: 1 }, [list(view, st, ctx, runs, true)]),
-          ui.col({ grow: 1, minW: 0, h: "full" }, [
-            selected ? detail(view, st, ctx, selected, true) : emptyDetail(),
+      ? ui.col({ grow: 1, minH: 0 }, [
+          dashboard(view, st, allRuns, true),
+          ui.row({ grow: 1, minH: 0 }, [
+            ui.col({ w: 320, minW: 260, h: "full", border: "border-weak", borderWidth: 1 }, [
+              tapeHeading(view, st, runs.length, allRuns.length),
+              filterBar(view, st, ctx),
+              list(view, st, ctx, runs, true),
+            ]),
+            ui.col({ grow: 1, minW: 0, h: "full" }, [
+              selected ? detail(view, st, ctx, selected, true) : emptyDetail(),
+            ]),
           ]),
         ])
       : ui.col({ grow: 1, minH: 0 }, [
-          list(view, st, ctx, runs, false),
+          ui.col({ grow: 1, minH: 0, scrollY: true }, [
+            dashboard(view, st, allRuns, false),
+            tapeHeading(view, st, runs.length, allRuns.length),
+            filterBar(view, st, ctx),
+            list(view, st, ctx, runs, false),
+          ]),
           expanded ? ui.col({ maxH: 320, border: "border-weak", borderWidth: 1 }, [detail(view, st, ctx, expanded, false)]) : null,
         ]),
     st.childrenOpen ? children(view, st) : null,
@@ -65,20 +91,20 @@ function header(view: View, st: PanelState, ctx: WindowContext): UiNode {
   const data = st.data
   const session = data?.session
   const totals = data?.totals
-  return ui.col({ px: 12, pt: 8, pb: 6, gap: 4, border: "border-weak", borderWidth: 1 }, [
+  const live = st.loading ? "sincronizando" : st.paused ? "pausado" : "ao vivo"
+  const dotColor: Color = st.paused ? "text-faint" : st.loading ? "status-warning" : "status-success"
+  return ui.col({ px: 12, pt: 10, pb: 8, gap: 5, border: "border-weak", borderWidth: 1 }, [
     ui.row({ align: "center", gap: 8 }, [
-      ui.text("BLACKBOX", { size: TYPE.meta, weight: "semibold", mono: true, tracking: 2 }),
-      statePill(st),
+      ui.text("BLACKBOX", { size: 11, weight: "semibold", mono: true, tracking: 2, color: "text-weak" }),
+      ui.row({ gap: 5, align: "center" }, [
+        ui.box({ w: 6, h: 6, radius: 3, fill: dotColor }),
+        ui.text(live, { size: 10, mono: true, color: "text-faint" }),
+      ]),
       ui.spacer(),
-      ui.text(st.loading ? "sincronizando" : st.paused ? "pausado" : "2 s", {
-        size: 10,
-        color: "text-faint",
-        mono: true,
-      }),
     ]),
     ui.row({ align: "center", gap: 6, wrap: true }, [
       ui.text(session?.title ?? "Blackbox", {
-        size: TYPE.secondary,
+        size: TYPE.title,
         weight: "medium",
         truncate: true,
         grow: 1,
@@ -88,23 +114,10 @@ function header(view: View, st: PanelState, ctx: WindowContext): UiNode {
     ]),
     totals
       ? ui.text(
-          `${compactCount(totals.execs)} exec · ${compactCount(totals.calls)} chamadas · ${compactCount(totals.errors)} erros · ${formatMs(totals.ms)} · ${formatCost(session?.cost ?? 0)} · ${formatTokens((session?.tokensInput ?? 0) + (session?.tokensOutput ?? 0))} tokens`,
-          { size: TYPE.label, color: "text-weak", mono: true, truncate: true },
+          `${compactCount(totals.execs)} exec · ${compactCount(totals.calls)} chamadas · ${formatMs(totals.ms)} · ${formatBytes(totals.bytesOut)} · ${formatCost(session?.cost ?? 0)} · ${formatTokens((session?.tokensInput ?? 0) + (session?.tokensOutput ?? 0))} tokens`,
+          { size: 11, color: "text-weak", mono: true, truncate: true },
         )
       : null,
-    ui.row({ gap: 6, align: "center", wrap: true }, [
-      ui.segmented({
-        items: FILTERS.map((filter) => ({ id: filter.id, label: filter.label })),
-        value: st.filter,
-        grow: 1,
-        onChange: view.Handler((event: UiEvent) => {
-          if (event.value) setFilter(ctx, st, event.value as Filter)
-        }),
-      }),
-      button(view, st.paused ? "retomar" : "pausar", () => togglePause(ctx, st), { variant: "ghost" }),
-      button(view, "atualizar", () => refresh(ctx, st), { icon: "refresh", variant: "ghost" }),
-      button(view, "métricas", () => openMetrics(ctx, st), { icon: "window-analytics", variant: "ghost" }),
-    ]),
     st.error
       ? ui.frame({ fill: "status-danger-bg", radius: 4, px: 8, py: 5, border: "status-danger", borderWidth: 1 }, [
           ui.row({ gap: 6, align: "center" }, [
@@ -117,20 +130,155 @@ function header(view: View, st: PanelState, ctx: WindowContext): UiNode {
   ])
 }
 
-function statePill(st: PanelState): UiNode {
-  if (st.paused) return pill("pausado")
-  if (st.error) return pill("erro", { color: "status-danger", fill: "status-danger-bg" })
-  if (!st.data) return pill("conectando")
-  return st.data.session.busy
-    ? pill("ao vivo", { color: "status-warning", fill: "status-warning-bg" })
-    : pill("ocioso")
+function dashboard(view: View, st: PanelState, runs: Run[], wide: boolean): UiNode | null {
+  const data = st.data
+  if (!data) return null
+  const stats = homeStats(data.totals, runs)
+  const alert = loopAlert(data.totals.loops, runs)
+  return ui.col({ px: 12, pt: 10, gap: 8 }, [
+    kpis(stats),
+    alert ? loopBanner(view, st, alert, wide) : null,
+    durationChart(view, st, runs, wide),
+  ])
+}
+
+function kpiCard(title: string, value: string, unit: string | null, sub: string, color?: Color): UiNode {
+  return ui.col(
+    { grow: 1, minW: 0, gap: 2, pad: 10, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 8 },
+    [
+      ui.text(title, { size: 10, mono: true, color: "text-faint", tracking: 1, truncate: true }),
+      ui.row({ gap: 5, align: "center" }, [
+        ui.text(value, { size: 26, weight: "semibold", color, tabular: true }),
+        unit ? ui.text(unit, { size: 12, color: "text-weak", truncate: true, grow: 1 }) : null,
+      ]),
+      ui.text(sub, { size: 10, mono: true, color: "text-faint", truncate: true }),
+    ],
+  )
+}
+
+function kpis(stats: HomeStats): UiNode {
+  const time = formatMsParts(stats.totalMs)
+  const output = formatBytesParts(stats.totalBytes)
+  return ui.col({ gap: 8 }, [
+    ui.row({ gap: 8, align: "stretch" }, [
+      kpiCard(
+        "EXECUÇÕES",
+        compactCount(stats.execs),
+        `· ${compactCount(stats.single)} únicas`,
+        `${formatPercent(stats.singleShare)} em 1 chamada`,
+      ),
+      kpiCard(
+        "ERROS",
+        compactCount(stats.errors),
+        `de ${compactCount(stats.execs)}`,
+        `${compactCount(stats.loops)} loops · ${compactCount(stats.truncs)} trunc`,
+        stats.errors > 0 ? "status-danger" : undefined,
+      ),
+    ]),
+    ui.row({ gap: 8, align: "stretch" }, [
+      kpiCard("TEMPO", time.number, time.unit, `média ${formatMs(stats.averageMs)} · máx ${formatMs(stats.maxMs)}`),
+      kpiCard("SAÍDA", output.number, output.unit, `maior: ${formatBytes(stats.maxBytes)}`),
+    ]),
+  ])
+}
+
+function loopBanner(view: View, st: PanelState, alert: LoopAlert, wide: boolean): UiNode {
+  const plural = alert.count === 1 ? "loop" : "loops"
+  return ui.frame(
+    { fill: "status-danger-bg", border: "status-danger", borderWidth: 1, radius: 8, px: 10, py: 8 },
+    [
+      ui.row({ gap: 8, align: "center" }, [
+        ui.text(`${compactCount(alert.count)} ${plural} em ${alert.label}`, {
+          size: TYPE.label,
+          color: "status-danger",
+          grow: 1,
+          truncate: true,
+          help: alert.label,
+        }),
+        button(view, "ver execução", () => focusRun(st, alert.runId, wide), { variant: "ghost", size: "small" }),
+      ]),
+    ],
+  )
+}
+
+function durationChart(view: View, st: PanelState, runs: Run[], wide: boolean): UiNode {
+  const bars = durationBars(runs)
+  const gap = bars.length > 40 ? 1 : 2
+  return ui.col(
+    { gap: 6, pad: 10, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 8 },
+    [
+      ui.row({ align: "center", gap: 6 }, [
+        ui.text("DURAÇÃO POR EXECUÇÃO", {
+          size: 10,
+          mono: true,
+          color: "text-faint",
+          tracking: 1,
+          grow: 1,
+          truncate: true,
+        }),
+        ui.text("cronológico", { size: 10, mono: true, color: "text-faint" }),
+      ]),
+      bars.length === 0
+        ? ui.text("sem execuções ainda", { size: TYPE.label, color: "text-weak" })
+        : ui.row(
+            { h: 54, gap, align: "end", w: "full" },
+            bars.map((bar) =>
+              ui.box({
+                key: bar.id,
+                grow: 1,
+                minW: 1,
+                h: `${bar.height}%`,
+                fill: phaseColor(bar.phase, view.dark),
+                corners: [2, 2, 0, 0],
+                help: bar.help,
+                role: "button",
+                label: `abrir ${bar.label}`,
+                onPress: view.Handler(() => focusRun(st, bar.id, wide)),
+              }),
+            ),
+          ),
+      ui.row(
+        { gap: 10, align: "center", wrap: true },
+        PHASES.map((phase) =>
+          ui.row({ key: phase, gap: 3, align: "center" }, [
+            ui.box({ w: 6, h: 6, radius: 2, fill: phaseColor(phase, view.dark) }),
+            ui.text(PHASE_LABEL[phase], { size: 10, mono: true, color: "text-faint" }),
+          ]),
+        ),
+      ),
+    ],
+  )
+}
+
+function tapeHeading(view: View, st: PanelState, shown: number, total: number): UiNode {
+  const count = st.filter === "all" ? `${compactCount(total)} execuções` : `${compactCount(shown)} de ${compactCount(total)}`
+  return ui.row({ px: 12, pt: 10, pb: 4, align: "center", gap: 8 }, [
+    ui.text("FITA RECENTE", { size: 10, mono: true, color: "text-faint", tracking: 1, grow: 1 }),
+    ui.text(count, { size: 10, mono: true, color: "text-faint" }),
+  ])
+}
+
+function filterBar(view: View, st: PanelState, ctx: WindowContext): UiNode {
+  return ui.row({ px: 12, pb: 6, gap: 6, align: "center", wrap: true }, [
+    ui.segmented({
+      items: FILTERS.map((filter) => ({ id: filter.id, label: filter.label })),
+      value: st.filter,
+      grow: 1,
+      onChange: view.Handler((event: UiEvent) => {
+        if (event.value) setFilter(ctx, st, event.value as Filter)
+      }),
+    }),
+    button(view, st.paused ? "retomar" : "pausar", () => togglePause(ctx, st), { variant: "ghost", size: "small" }),
+    button(view, "atualizar", () => refresh(ctx, st), { icon: "refresh", variant: "ghost", size: "small" }),
+    button(view, "métricas", () => openMetrics(ctx, st), { icon: "window-analytics", variant: "ghost", size: "small" }),
+  ])
 }
 
 function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide: boolean): UiNode {
-  return ui.col({ grow: 1, minH: 0, h: wide ? "full" : undefined, scrollY: true }, [
-    runs.length === 0 ? emptyList(st) : null,
-    ...runs.map((run) => runRow(view, st, ctx, run, wide)),
-  ])
+  return ui.col(
+    wide ? { grow: 1, minH: 0, h: "full", scrollY: true } : { gap: 0 },
+    [runs.length === 0 ? emptyList(st) : null, ...runs.map((run) => runRow(view, st, ctx, run, wide))],
+  )
 }
 
 function emptyList(st: PanelState): UiNode {

@@ -67,6 +67,14 @@ export function formatMs(value: number | null): string {
   return `${plain(minutes)}m ${plain(seconds)}s`
 }
 
+export function formatMsParts(value: number | null): { number: string; unit: string } {
+  if (value === null || !Number.isFinite(value)) return { number: "em curso", unit: "" }
+  const text = formatMs(value)
+  const index = text.lastIndexOf(" ")
+  if (index < 0) return { number: text, unit: "" }
+  return { number: text.slice(0, index), unit: text.slice(index + 1) }
+}
+
 export function formatTokens(value: number): string {
   const tokens = Number.isFinite(value) ? Math.max(0, value) : 0
   return compact(tokens)
