@@ -79,3 +79,8 @@
 
 - Versão inicial do painel Blackbox.
 - RPC `inspect`, leitura readonly e painel lateral.
+
+## [0.6.4] - 2026-12-27
+
+### Fixed
+- Remove entrada duplicada do Blackbox no menu do painel: o painel já entra pelo lançador padrão, então o item extra em `session.panel` saiu.
