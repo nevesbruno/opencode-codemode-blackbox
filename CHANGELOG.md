@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.3] - 2026-12-28
+
+### Fixed
+- Detalhe inline virou linha propria na lista virtual: ao clicar em ver execucao a linha da execucao fica inteira visivel em vez de cortada no topo.
+
 ## [0.8.2] - 2026-12-28
 
 ### Changed
