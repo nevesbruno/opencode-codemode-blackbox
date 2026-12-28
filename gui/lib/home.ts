@@ -10,6 +10,8 @@ export interface HomeTotals {
   truncs: number
   bytesOut: number
   ms: number
+  medianCalls?: number
+  maxCalls?: number
 }
 
 export interface HomeStats {
@@ -24,19 +26,31 @@ export interface HomeStats {
   maxMs: number
   totalBytes: number
   maxBytes: number
+  medianCalls: number
+  maxCalls: number
 }
 
-export type RunForStats = Pick<Run, "ms" | "bytesOut">
+export type RunForStats = Pick<Run, "ms" | "bytesOut" | "calls">
 
 export function homeStats(totals: HomeTotals, runs: readonly RunForStats[]): HomeStats {
   const execs = Math.max(0, totals.execs)
   const single = Math.max(0, totals.single)
   let maxMs = 0
   let maxBytes = 0
+  let maxCalls = 0
+  const calls: number[] = []
   for (const run of runs) {
     if (run.ms !== null && Number.isFinite(run.ms) && run.ms > maxMs) maxMs = run.ms
     if (Number.isFinite(run.bytesOut) && run.bytesOut > maxBytes) maxBytes = run.bytesOut
+    const n = Number.isFinite(run.calls) && run.calls > 0 ? run.calls : 0
+    calls.push(n)
+    if (n > maxCalls) maxCalls = n
   }
+  calls.sort((a, b) => a - b)
+  const mid = Math.floor(calls.length / 2)
+  const medianFallback = calls.length === 0 ? 0 : calls.length % 2 === 1 ? calls[mid] : (calls[mid - 1] + calls[mid]) / 2
+  const medianCalls = typeof totals.medianCalls === "number" && Number.isFinite(totals.medianCalls) ? totals.medianCalls : medianFallback
+  const maxCallsResolved = typeof totals.maxCalls === "number" && Number.isFinite(totals.maxCalls) ? totals.maxCalls : maxCalls
   const totalMs = Math.max(0, totals.ms)
   const totalBytes = Math.max(0, totals.bytesOut)
   return {
@@ -51,6 +65,8 @@ export function homeStats(totals: HomeTotals, runs: readonly RunForStats[]): Hom
     maxMs,
     totalBytes,
     maxBytes,
+    medianCalls,
+    maxCalls: maxCallsResolved,
   }
 }
 

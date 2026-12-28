@@ -4,11 +4,9 @@ import {
   compactCount,
   formatAge,
   formatBytes,
-  formatBytesParts,
   formatClock,
   formatCost,
   formatMs,
-  formatMsParts,
   formatPercent,
   formatTokens,
 } from "./lib/format"
@@ -169,8 +167,6 @@ function kpiCard(title: string, value: string, unit: string | null, sub: string,
 }
 
 function kpis(stats: HomeStats): UiNode {
-  const time = formatMsParts(stats.totalMs)
-  const output = formatBytesParts(stats.totalBytes)
   return ui.col({ gap: 8 }, [
     ui.row({ gap: 8, align: "stretch" }, [
       kpiCard(
@@ -188,8 +184,18 @@ function kpis(stats: HomeStats): UiNode {
       ),
     ]),
     ui.row({ gap: 8, align: "stretch" }, [
-      kpiCard("TEMPO", time.number, time.unit, `média ${formatMs(stats.averageMs)} · máx ${formatMs(stats.maxMs)}`),
-      kpiCard("SAÍDA", output.number, output.unit, `maior: ${formatBytes(stats.maxBytes)}`),
+      kpiCard(
+        "MEDIANA",
+        Number.isInteger(stats.medianCalls) ? compactCount(stats.medianCalls) : stats.medianCalls.toFixed(1).replace(".", ","),
+        "chamadas/exec",
+        "mediana de comandos por execução",
+      ),
+      kpiCard(
+        "MÁX CHAMADAS",
+        compactCount(stats.maxCalls),
+        "chamadas",
+        "execução com mais chamadas",
+      ),
     ]),
   ])
 }

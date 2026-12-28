@@ -39,9 +39,9 @@ const TOTALS = {
 describe("homeStats", () => {
   test("kpis derivados dos totais e das execuções", () => {
     const stats = homeStats(TOTALS, [
-      run({ id: "a", ms: 1200, bytesOut: 2048 }),
-      run({ id: "b", ms: 8400, bytesOut: 22_800 }),
-      run({ id: "c", ms: null, bytesOut: 500 }),
+      run({ id: "a", ms: 1200, bytesOut: 2048, calls: 2 }),
+      run({ id: "b", ms: 8400, bytesOut: 22_800, calls: 5 }),
+      run({ id: "c", ms: null, bytesOut: 500, calls: 1 }),
     ])
     expect(stats.execs).toBe(14)
     expect(stats.single).toBe(9)
@@ -54,6 +54,17 @@ describe("homeStats", () => {
     expect(stats.maxMs).toBe(8400)
     expect(stats.maxBytes).toBe(22_800)
     expect(stats.totalBytes).toBe(128 * 1024)
+    expect(stats.medianCalls).toBe(2)
+    expect(stats.maxCalls).toBe(5)
+  })
+
+  test("mediana e maximo de chamadas vem dos totais da sessao", () => {
+    const stats = homeStats(
+      { execs: 4, single: 1, errors: 0, loops: 0, truncs: 0, bytesOut: 0, ms: 0, medianCalls: 2.5, maxCalls: 9 },
+      [run({ id: "a", calls: 1 }), run({ id: "b", calls: 3 })],
+    )
+    expect(stats.medianCalls).toBe(2.5)
+    expect(stats.maxCalls).toBe(9)
   })
 
   test("sessão vazia não divide por zero", () => {
@@ -62,6 +73,8 @@ describe("homeStats", () => {
     expect(stats.averageMs).toBe(0)
     expect(stats.maxMs).toBe(0)
     expect(stats.maxBytes).toBe(0)
+    expect(stats.medianCalls).toBe(0)
+    expect(stats.maxCalls).toBe(0)
   })
 })
 

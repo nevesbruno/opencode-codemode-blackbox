@@ -57,6 +57,8 @@ export interface InspectTotals {
   errors: number
   bytesOut: number
   ms: number
+  medianCalls: number
+  maxCalls: number
 }
 
 export interface InspectSession {
@@ -158,6 +160,8 @@ interface TotalsRow {
   errors: number
   bytesOut: number
   ms: number
+  medianCalls: number
+  maxCalls: number
 }
 
 interface SessionRow {
@@ -274,7 +278,13 @@ SELECT
   COALESCE(SUM(trunc), 0) AS truncs,
   COALESCE(SUM(CASE WHEN status = 'error' THEN 1 ELSE 0 END), 0) AS errors,
   COALESCE(SUM(bytes), 0) AS bytesOut,
-  COALESCE(SUM(CASE WHEN completed > created THEN completed - created ELSE 0 END), 0) AS ms
+  COALESCE(SUM(CASE WHEN completed > created THEN completed - created ELSE 0 END), 0) AS ms,
+  COALESCE(MAX(calls), 0) AS maxCalls,
+  COALESCE((
+    SELECT AVG(calls) FROM (
+      SELECT calls, ROW_NUMBER() OVER (ORDER BY calls) AS rn, COUNT(*) OVER () AS cn FROM calc
+    ) WHERE rn IN ((cn + 1) / 2, (cn + 2) / 2)
+  ), 0) AS medianCalls
 FROM calc`
 
 const SESSION_SQL = `SELECT id, title, agent, parent_id, cost, tokens_input, tokens_output, time_updated
@@ -885,6 +895,8 @@ function mapTotals(row: TotalsRow | null): InspectTotals {
     errors: number(row?.errors),
     bytesOut: number(row?.bytesOut),
     ms: number(row?.ms),
+    medianCalls: number(row?.medianCalls),
+    maxCalls: number(row?.maxCalls),
   }
 }
 

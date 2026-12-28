@@ -25,6 +25,8 @@ export interface Totals {
   errors: number
   bytesOut: number
   ms: number
+  medianCalls: number
+  maxCalls: number
 }
 
 export interface Run {
