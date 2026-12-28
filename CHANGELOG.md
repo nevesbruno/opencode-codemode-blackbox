@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.6] - 2026-12-28
+
+### Added
+- Card Max chamadas clicavel: tocar nele abre e rola a fita ate a execucao com mais chamadas da sessao.
+
 ## [0.8.5] - 2026-12-28
 
 ### Fixed
