@@ -6,7 +6,7 @@
 | --- | --- |
 | `@opencode/plugin/gui` (Electron) com `Plugin.define` | `@opencode/plugin` 2.6.5 com `plugin.defineWindow` |
 | GUI Solid em `src/gui.tsx` + `src/gui/` compilada por Vite | `gui/` carregada direto pelo desktop, sem build |
-| `dist/gui-experimental.cjs` exportado em `./gui-experimental` | `gui/plugin.toml` exportado em `./gui-experimental` |
+| `dist/gui-experimental.cjs` exportado em `./gui-experimental` | `plugin.toml` na raiz exportado em `./gui-experimental` |
 | CSS injetado por `Style` | nós `ui.*`, tokens semânticos e `ui.hex` para a paleta por fase |
 | `ctx.client.rpc(CodemodePanel)` | `Server.RpcAsync("codemode-panel", método, input)` com `server-rpc` |
 | `ctx.layout.open/state` | serviço `Layout` (`OpenPanel`, `PanelState`) |
@@ -19,7 +19,7 @@
 
 ## Contrato
 
-- GUI: contrato `1.22`, declarado em `gui/plugin.toml` e validado contra
+- GUI: contrato `1.22`, declarado em `plugin.toml` na raiz e validado contra
   `node_modules/@opencode/plugin/gui-experimental/plugin.schema.json`.
 - Servidor: RPC `codemode-panel` inalterado em `src/rpc.ts`.
 - Capabilities: `server-rpc` (chamar inspect e chat). O detalhe usa diálogo modal do host.
