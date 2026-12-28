@@ -13,6 +13,60 @@ import { Database } from "bun:sqlite"
  * - devolve o script e a saída inteiros de cada execução para o detalhe do modal.
  */
 
+export function hasLoop(script: string): number {
+  const code = stripNoise(script)
+  return /(?:^|[^\w$])(?:for|while)\s*\(|\.forEach\s*\(|\bfor\s+await\b/.test(code) ? 1 : 0
+}
+
+function registerLoopFunction(db: Database): void {
+  const target = db as unknown as {
+    function?: (name: string, callback: (code: string | null) => number) => void
+  }
+  target.function?.("hasLoop", (code) => hasLoop(String(code ?? "")))
+}
+
+function stripNoise(src: string): string {
+  let out = ""
+  let i = 0
+  const n = src.length
+  while (i < n) {
+    const ch = src[i]
+    const next = src[i + 1]
+    if (ch === "/" && next === "/") {
+      i += 2
+      while (i < n && src[i] !== "\n") i++
+      continue
+    }
+    if (ch === "/" && next === "*") {
+      i += 2
+      while (i < n && !(src[i] === "*" && src[i + 1] === "/")) i++
+      i = Math.min(n, i + 2)
+      out += " "
+      continue
+    }
+    if (ch === "'" || ch === "\"" || ch === "`") {
+      const quote = ch
+      i++
+      while (i < n) {
+        if (src[i] === "\\") {
+          i += 2
+          continue
+        }
+        if (src[i] === quote) {
+          i++
+          break
+        }
+        i++
+      }
+      out += " "
+      continue
+    }
+    out += ch
+    i++
+  }
+  return out
+}
+
 const DEFAULT_LIMIT = 60
 const MIN_LIMIT = 1
 const MAX_LIMIT = 200
@@ -218,15 +272,7 @@ calc AS (
       ELSE (length(code) - length(replace(code, 'tools.', ''))) / 6
     END AS calls,
     CASE WHEN instr(code, 'Promise.all') > 0 THEN 1 ELSE 0 END AS parallel,
-    CASE
-      WHEN instr(code, 'for (') > 0
-        OR instr(code, 'for(') > 0
-        OR instr(code, 'while (') > 0
-        OR instr(code, 'while(') > 0
-        OR instr(code, '.forEach(') > 0
-        OR instr(code, 'for await') > 0
-        THEN 1 ELSE 0
-    END AS loops,
+    hasLoop(code) AS loops,
     CASE
       WHEN instr(code, 'exitCode') > 0
         AND (
@@ -919,6 +965,7 @@ export function inspectSession(input: {
   let db: Database | undefined
   try {
     db = new Database(dbPath, { readonly: true, create: false })
+    registerLoopFunction(db)
     db.exec("PRAGMA query_only = ON")
     db.exec("PRAGMA busy_timeout = 2000")
 
@@ -1019,6 +1066,7 @@ export function readRunDossier(input: { sessionID: string; runID: string; dbPath
   let db: Database | undefined
   try {
     db = new Database(dbPath, { readonly: true, create: false })
+    registerLoopFunction(db)
     db.exec("PRAGMA query_only = ON")
     db.exec("PRAGMA busy_timeout = 2000")
 

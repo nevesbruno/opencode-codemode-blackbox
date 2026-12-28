@@ -78,12 +78,14 @@ export interface LoopAlert {
 
 export type RunForLoop = Pick<Run, "id" | "label" | "loops">
 
-export function loopAlert(totalLoops: number, runs: readonly RunForLoop[]): LoopAlert | null {
-  const first = runs.find((run) => run.loops > 0)
-  if (!first) return null
-  const count = totalLoops > 0 ? totalLoops : runs.reduce((sum, run) => sum + Math.max(0, run.loops), 0)
-  if (count <= 0) return null
-  return { count, runId: first.id, label: actionLabel(first.label) || "execução" }
+export function loopAlert(runs: readonly RunForLoop[]): LoopAlert | null {
+  let target: RunForLoop | null = null
+  for (const run of runs) {
+    if (run.loops <= 0) continue
+    if (!target || run.loops > target.loops) target = run
+  }
+  if (!target) return null
+  return { count: target.loops, runId: target.id, label: actionLabel(target.label) || "execução" }
 }
 
 export interface DurationBar {

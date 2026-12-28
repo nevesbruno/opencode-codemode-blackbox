@@ -79,18 +79,22 @@ describe("homeStats", () => {
 })
 
 describe("loopAlert", () => {
-  test("aponta a primeira execução em loop", () => {
+  test("aponta a execução com mais loops e usa a contagem dela", () => {
     const runs = [
       run({ id: "a", loops: 0 }),
       run({ id: "b", loops: 2, label: "edit billing.ts · 4 chamadas" }),
       run({ id: "c", loops: 1, label: "edit invoice.ts" }),
     ]
-    expect(loopAlert(3, runs)).toEqual({ count: 3, runId: "b", label: "edit billing.ts" })
+    expect(loopAlert(runs)).toEqual({ count: 2, runId: "b", label: "edit billing.ts" })
+  })
+
+  test("alerta usa o loop da linha que abre", () => {
+    const runs = [run({ id: "a", loops: 1, label: "edit a" }), run({ id: "b", loops: 1, label: "edit b" })]
+    expect(loopAlert(runs)).toEqual({ count: 1, runId: "a", label: "edit a" })
   })
 
   test("sem loop não há alerta", () => {
-    expect(loopAlert(0, [run({ id: "a", loops: 0 })])).toBeNull()
-    expect(loopAlert(2, [run({ id: "a", loops: 0 })])).toBeNull()
+    expect(loopAlert([run({ id: "a", loops: 0 })])).toBeNull()
   })
 })
 

@@ -135,7 +135,7 @@ function dashboard(view: View, st: PanelState, runs: Run[], wide: boolean): UiNo
     return null
   }
   const stats = homeStats(data.totals, runs)
-  const alert = loopAlert(data.totals.loops, runs)
+  const alert = loopAlert(runs)
   return ui.col({ px: 12, pt: 10, gap: 8 }, [
     kpis(stats),
     alert ? loopBanner(view, st, alert, wide) : null,
