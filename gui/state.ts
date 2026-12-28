@@ -1,6 +1,8 @@
 import { errorText, rpcPayload, summaryFor, type ChatMessage, type ChatResult, type Filter, type InspectResult } from "./lib/model"
 
-export type MetricsSection = "summary" | "calls" | "average" | "rhythm" | "output" | "subagents"
+export type MetricsSection = "summary" | "chart" | "distribution" | "runs"
+export type Pane = "script" | "output"
+export type ChartMetric = "calls" | "ms" | "bytesOut"
 
 export interface TriageState {
   runId: string | null
@@ -24,7 +26,9 @@ export interface PanelState {
   filter: Filter
   selected: string | null
   expanded: string | null
+  pane: Pane
   metrics: MetricsSection | null
+  chartMetric: ChartMetric
   metricRun: string | null
   metricOrigin: "chart" | "bucket" | "rhythm" | "list" | null
   metricOrder: string[]
@@ -80,7 +84,9 @@ export function stateFor(ctx: WindowContext, sessionId: string): PanelState {
     filter: saved.filter ?? "all",
     selected: null,
     expanded: null,
+    pane: "output",
     metrics: null,
+    chartMetric: "calls",
     metricRun: null,
     metricOrigin: null,
     metricOrder: [],
@@ -167,15 +173,31 @@ export function setFilter(ctx: WindowContext, st: PanelState, filter: Filter): v
   st.changed.Fire()
 }
 
-export function selectRun(ctx: WindowContext, st: PanelState, id: string, wide: boolean): void {
-  if (wide) st.selected = st.selected === id ? null : id
-  else st.expanded = st.expanded === id ? null : id
+export function selectRun(_ctx: WindowContext, st: PanelState, id: string, wide: boolean): void {
+  if (wide) {
+    st.selected = st.selected === id ? null : id
+  } else {
+    st.expanded = st.expanded === id ? null : id
+  }
+  st.pane = "output"
   st.changed.Fire()
 }
 
 export function focusRun(st: PanelState, id: string, wide: boolean): void {
   if (wide) st.selected = id
   else st.expanded = id
+  st.pane = "output"
+  st.changed.Fire()
+}
+
+export function clearSelection(st: PanelState, wide: boolean): void {
+  if (wide) st.selected = null
+  else st.expanded = null
+  st.changed.Fire()
+}
+
+export function setPane(st: PanelState, pane: Pane): void {
+  st.pane = pane
   st.changed.Fire()
 }
 
@@ -238,6 +260,11 @@ export function openMetrics(ctx: WindowContext, st: PanelState, section: Metrics
   st.changed.Fire()
 }
 
+export function setChartMetric(st: PanelState, metric: ChartMetric): void {
+  st.chartMetric = metric
+  st.changed.Fire()
+}
+
 export function setMetricsSection(st: PanelState, section: MetricsSection): void {
   st.metrics = section
   st.metricFilter = null
@@ -283,6 +310,7 @@ export function stateVersion(view: View, st: PanelState, extra: (string | number
     st.rev,
     view.dark ? 1 : 0,
     st.metrics ?? "-",
+    st.chartMetric,
     st.metricRun ?? "-",
     st.metricOrigin ?? "-",
     filter,
@@ -290,6 +318,10 @@ export function stateVersion(view: View, st: PanelState, extra: (string | number
     st.triage.runId ?? "-",
     st.triage.history.length,
     st.triage.sending ? 1 : 0,
+    st.pane,
+    st.expanded ?? "-",
+    st.selected ?? "-",
+    st.childrenOpen ? 1 : 0,
     st.copied ?? "-",
     ...extra,
   ].join(":")
