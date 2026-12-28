@@ -363,7 +363,7 @@ function detail(view: View, st: PanelState, ctx: WindowContext, run: Run, wide: 
         grow: 1,
       }),
       run.gate ? pill("gate", { color: "status-success" }) : null,
-      button(view, "janela", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand", variant: "ghost" }),
+      button(view, "expandir", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand", variant: "ghost" }),
     ]),
     factsStrip(view, run),
     ui.row({ gap: 6, align: "center", wrap: true }, [

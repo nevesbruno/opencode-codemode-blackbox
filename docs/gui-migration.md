@@ -22,7 +22,7 @@
 - GUI: contrato `1.22`, declarado em `gui/plugin.toml` e validado contra
   `node_modules/@opencode/plugin/gui-experimental/plugin.schema.json`.
 - Servidor: RPC `codemode-panel` inalterado em `src/rpc.ts`.
-- Capabilities: `server-rpc` (chamar inspect e chat) e `windows` (janela de detalhe).
+- Capabilities: `server-rpc` (chamar inspect e chat). O detalhe usa diálogo modal do host.
 - Store: `panel-ui` guarda filtro e pausa.
 
 ## O que não foi portado

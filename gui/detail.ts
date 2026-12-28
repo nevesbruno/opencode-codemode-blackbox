@@ -6,15 +6,8 @@ import { runPhase } from "./lib/phase"
 import { button, phaseColor, pill } from "./kit"
 import { copy, stateFor, stateVersion, type PanelState } from "./state"
 
-let target: { sessionId: string; runId: string } | null = null
-
 export function openDetail(ctx: WindowContext, sessionId: string, runId: string): void {
-  target = { sessionId, runId }
-  ctx.GetService("Windows").Open("run-detail", { title: "Blackbox · detalhe" })
-}
-
-export function detailTarget(): { sessionId: string; runId: string } | null {
-  return target
+  ctx.GetService("Dialog").Open("detail", { sessionId, runId })
 }
 
 export function factsStrip(view: View, run: Run): UiNode {
@@ -74,20 +67,32 @@ export function runPanes(view: View, st: PanelState, ctx: WindowContext, run: Ru
   ])
 }
 
-export function renderDetailWindow(view: View, ctx: WindowContext): UiNode | null {
-  const current = target
-  if (!current) {
+export function renderDetailDialog(
+  view: View,
+  ctx: WindowContext,
+  sessionId?: string,
+  runId?: string,
+): UiNode | null {
+  if (!sessionId || !runId) {
     return ui.col({ w: "full", h: "full", center: true, fill: "bg-base" }, [
       ui.text("nenhuma execução selecionada", { size: TYPE.body, color: "text-weak" }),
     ])
   }
-  const st = stateFor(ctx, current.sessionId)
-  const runId = current.runId
-  return view.Memo("run-detail", stateVersion(view, st, [runId, st.data?.runs.length ?? 0]), () => {
+  const st = stateFor(ctx, sessionId)
+  return view.Memo("detail", stateVersion(view, st, [runId, st.data?.runs.length ?? 0]), () => {
     const run = st.data?.runs.find((item) => item.id === runId)
     if (!run) {
       return ui.col({ w: "full", h: "full", pad: 16, gap: 8, fill: "bg-base" }, [
-        ui.text("execução não encontrada", { size: TYPE.title, weight: "semibold" }),
+        ui.row({ align: "center", gap: 8 }, [
+          ui.text("execução não encontrada", { size: TYPE.title, weight: "semibold", grow: 1 }),
+          ui.button({
+            text: "Fechar",
+            icon: "close",
+            variant: "neutral",
+            size: "small",
+            onPress: view.Handler(() => ctx.GetService("Dialog").Close()),
+          }),
+        ]),
         ui.text("atualize o painel e tente de novo.", { size: TYPE.meta, color: "text-weak" }),
       ])
     }
@@ -98,7 +103,13 @@ export function renderDetailWindow(view: View, ctx: WindowContext): UiNode | nul
         ui.text(actionLabel(run.label) || "execução", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }),
         pill(run.status, { color: run.status === "error" ? "status-danger" : "text-weak" }),
         ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }),
-        button(view, "fechar", () => ctx.GetService("Windows").Close("run-detail"), { icon: "close", variant: "ghost" }),
+        ui.button({
+          text: "Fechar",
+          icon: "close",
+          variant: "neutral",
+          size: "small",
+          onPress: view.Handler(() => ctx.GetService("Dialog").Close()),
+        }),
       ]),
       factsStrip(view, run),
       runPanes(view, st, ctx, run),

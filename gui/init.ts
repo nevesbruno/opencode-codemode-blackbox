@@ -2,7 +2,7 @@ import plugin from "@opencode/plugin"
 import { renderPanel } from "./panel"
 import { renderMetrics } from "./metrics"
 import { renderTriage } from "./triage"
-import { renderDetailWindow } from "./detail"
+import { renderDetailDialog } from "./detail"
 import { setTriageEditor, startPolling, stateFor, stopPolling } from "./state"
 
 export default plugin.defineWindow((ctx) => {
@@ -35,6 +35,13 @@ export default plugin.defineWindow((ctx) => {
   })
 
   ctx.AddDialog({
+    id: "detail",
+    title: "Detalhe da execução",
+    size: "large",
+    render: (view, props) => renderDetailDialog(view, ctx, props.data?.sessionId, props.data?.runId),
+  })
+
+  ctx.AddDialog({
     id: "metrics",
     title: "Métricas",
     size: "large",
@@ -48,13 +55,4 @@ export default plugin.defineWindow((ctx) => {
     render: (view, props) => renderTriage(view, ctx, props.data?.sessionId),
   })
 
-  ctx.AddWindow({
-    id: "run-detail",
-    title: "Blackbox · detalhe",
-    width: 720,
-    height: 560,
-    minWidth: 420,
-    minHeight: 320,
-    render: (view) => renderDetailWindow(view, ctx),
-  })
 })
