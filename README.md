@@ -6,7 +6,7 @@ Painel lateral do OpenCode Desktop para observar o uso do Code Mode por sessão.
 - Atualiza por evento da sessão e por polling de 2 s enquanto a aba está focada e não pausada.
 - RPC `codemode-panel.inspect`, com script e saída completos para o detalhe.
 - RPC `codemode-panel.chat`, especialista por execução com dossiê readonly e issues.
-- Aba `Blackbox` em `side`, 380 px, com comando e item no menu `session.panel`.
+- Aba `Blackbox` em `side`, 380 px, com comando e lançador do próprio painel.
 
 ## Estrutura
 

@@ -34,16 +34,6 @@ export default plugin.defineWindow((ctx) => {
     },
   })
 
-  ctx.AddMenuItem({
-    id: "open",
-    menu: "session.panel",
-    title: "Blackbox",
-    icon: "monitor",
-    description: "Code Mode",
-    order: 20,
-    run: () => Layout.OpenPanel("monitor"),
-  })
-
   ctx.AddDialog({
     id: "metrics",
     title: "Métricas",
