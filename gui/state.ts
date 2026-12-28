@@ -118,7 +118,7 @@ export function load(ctx: WindowContext, st: PanelState): void {
   task.spawn(async () => {
     const res = await ctx.GetService("Server").RpcAsync<InspectResult>("codemode-panel", "inspect", {
       sessionID: st.sessionId,
-      limit: 120,
+      limit: 200,
     })
     st.loading = false
     st.rev += 1

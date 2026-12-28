@@ -88,6 +88,24 @@ export function loopAlert(runs: readonly RunForLoop[]): LoopAlert | null {
   return { count: target.loops, runId: target.id, label: actionLabel(target.label) || "execução" }
 }
 
+export interface ErrorAlert {
+  runId: string
+  label: string
+  message: string
+}
+
+export type RunForError = Pick<Run, "id" | "label" | "status" | "error">
+
+export function errorAlert(runs: readonly RunForError[]): ErrorAlert | null {
+  const run = runs.find((item) => item.status === "error" || Boolean(item.error))
+  if (!run) return null
+  return {
+    runId: run.id,
+    label: actionLabel(run.label) || "execução",
+    message: run.error?.trim() || "erro na execução",
+  }
+}
+
 export interface DurationBar {
   id: string
   height: number

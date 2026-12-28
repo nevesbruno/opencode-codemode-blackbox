@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { formatMsParts } from "../gui/lib/format"
-import { durationBars, durationScale, homeStats, loopAlert } from "../gui/lib/home"
+import { durationBars, durationScale, errorAlert, homeStats, loopAlert } from "../gui/lib/home"
 import type { Run } from "../gui/lib/model"
 
 function run(over: Partial<Run>): Run {
@@ -95,6 +95,20 @@ describe("loopAlert", () => {
 
   test("sem loop não há alerta", () => {
     expect(loopAlert([run({ id: "a", loops: 0 })])).toBeNull()
+  })
+})
+
+describe("errorAlert", () => {
+  test("aponta a primeira execução com erro", () => {
+    const runs = [
+      run({ id: "a", status: "completed" }),
+      run({ id: "b", status: "error", error: "Tool execution interrupted", label: "execute" }),
+    ]
+    expect(errorAlert(runs)).toEqual({ runId: "b", label: "execute", message: "Tool execution interrupted" })
+  })
+
+  test("sem erro não há alerta", () => {
+    expect(errorAlert([run({ id: "a", status: "completed", error: null })])).toBeNull()
   })
 })
 

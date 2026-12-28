@@ -10,7 +10,7 @@ import {
   formatPercent,
   formatTokens,
 } from "./lib/format"
-import { durationBars, homeStats, loopAlert, type HomeStats, type LoopAlert } from "./lib/home"
+import { durationBars, errorAlert, homeStats, loopAlert, type ErrorAlert, type HomeStats, type LoopAlert } from "./lib/home"
 import { actionLabel, runError, visibleRuns, type Filter, type Run } from "./lib/model"
 import { runPhase } from "./lib/phase"
 import { button, phaseColor, pill } from "./kit"
@@ -136,9 +136,12 @@ function dashboard(view: View, st: PanelState, runs: Run[], wide: boolean): UiNo
   }
   const stats = homeStats(data.totals, runs)
   const alert = loopAlert(runs)
+  const error = errorAlert(runs)
+  const errorCount = Math.max(stats.errors, error ? 1 : 0)
   return ui.col({ px: 12, pt: 10, gap: 8 }, [
     kpis(stats),
-    alert ? loopBanner(view, st, alert, wide) : null,
+    errorCount > 0 ? errorBanner(view, st, error, errorCount, wide) : null,
+    alert ? loopBanner(view, st, alert, wide) : stats.loops > 0 ? loopSummaryBanner(stats.loops) : null,
     durationChart(view, st, runs, wide),
   ])
 }
@@ -198,6 +201,34 @@ function kpis(stats: HomeStats): UiNode {
       ),
     ]),
   ])
+}
+
+function errorBanner(view: View, st: PanelState, alert: ErrorAlert | null, count: number, wide: boolean): UiNode {
+  const plural = count === 1 ? "erro" : "erros"
+  const text = alert ? `${compactCount(count)} ${plural} na sessão · ${alert.label}` : `${compactCount(count)} ${plural} na sessão`
+  return ui.frame(
+    { fill: "status-danger-bg", border: "status-danger", borderWidth: 1, radius: 8, px: 10, py: 8 },
+    [
+      ui.row({ gap: 8, align: "center" }, [
+        ui.text(text, {
+          size: TYPE.label,
+          color: "status-danger",
+          grow: 1,
+          truncate: true,
+          help: alert?.message ?? text,
+        }),
+        alert ? button(view, "ver execução", () => focusRun(st, alert.runId, wide), { variant: "ghost", size: "small" }) : null,
+      ]),
+    ],
+  )
+}
+
+function loopSummaryBanner(count: number): UiNode {
+  const plural = count === 1 ? "loop" : "loops"
+  return ui.frame(
+    { fill: "status-danger-bg", border: "status-danger", borderWidth: 1, radius: 8, px: 10, py: 8 },
+    [ui.text(`${compactCount(count)} ${plural} na sessão`, { size: TYPE.label, color: "status-danger", truncate: true })],
+  )
 }
 
 function loopBanner(view: View, st: PanelState, alert: LoopAlert, wide: boolean): UiNode {
