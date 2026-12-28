@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.4] - 2026-12-28
+
+### Fixed
+- Detector de loop ignora strings, templates e comentarios: edit/write de codigo com for dentro do texto nao conta mais como loop.
+- Alerta de loops usa o run com mais loops e a contagem da propria execucao que ele abre, batendo com a linha.
+
 ## [0.8.3] - 2026-12-28
 
 ### Fixed
