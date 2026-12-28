@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.5] - 2026-12-28
+
+### Fixed
+- Home mostra faixa vermelha de erro com a execucao afetada e botao ver execucao quando os totais apontam erro.
+- Fita carrega ate 200 execucoes (limite do RPC), fazendo o alerta de loop aparecer quando a execucao em loop esta na sessao.
+- Quando o loop nao esta na fita carregada, a home mostra faixa resumida do total da sessao.
+
 ## [0.8.4] - 2026-12-28
 
 ### Fixed
