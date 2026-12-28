@@ -74,7 +74,7 @@ function build(view: View, props: PanelProps, st: PanelState, ctx: WindowContext
             ]),
           ]),
         ])
-      : ui.col({ grow: 1, minH: 0, scrollY: true }, [
+      : ui.col({ grow: 1, minH: 0 }, [
           dashboard(view, st, allRuns, false),
           tapeHeading(view, st, runs.length, allRuns.length),
           filterBar(view, st, ctx),
@@ -287,15 +287,32 @@ function filterBar(view: View, st: PanelState, ctx: WindowContext): UiNode {
 }
 
 function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide: boolean, expanded?: Run | null): UiNode {
-  const items: UiNode[] = []
-  if (runs.length === 0) items.push(emptyList(st))
-  for (const run of runs) {
-    items.push(runRow(view, st, ctx, run, wide))
-    if (!wide && expanded && expanded.id === run.id) {
-      items.push(detailCard(view, st, ctx, expanded, false))
-    }
-  }
-  return ui.col(wide ? { grow: 1, minH: 0, h: "full", scrollY: true } : { gap: 0 }, items)
+  if (runs.length === 0) return emptyList(st)
+  const scrollIndex = st.scrollToId ? runs.findIndex((run) => run.id === st.scrollToId) : -1
+  return ui.virtualList({
+    grow: 1,
+    minH: 0,
+    count: runs.length,
+    estimatedRowHeight: 52,
+    version: stateVersion(view, st, [runs.length]),
+    rowKey: (index) => runs[index].id,
+    scrollToIndex: scrollIndex >= 0 ? scrollIndex : undefined,
+    scrollY: true,
+    gap: 0,
+    onScroll: view.Handler(() => {
+      if (st.scrollToId) {
+        st.scrollToId = null
+        st.changed.Fire()
+      }
+    }),
+    renderRow: (index) => {
+      const run = runs[index]
+      const inline = !wide && expanded && expanded.id === run.id
+      return inline
+        ? ui.col({ key: run.id, gap: 0 }, [runRow(view, st, ctx, run, wide), detailCard(view, st, ctx, expanded, false)])
+        : runRow(view, st, ctx, run, wide)
+    },
+  })
 }
 
 function emptyList(st: PanelState): UiNode {

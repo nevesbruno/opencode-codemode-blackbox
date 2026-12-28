@@ -35,6 +35,7 @@ export interface PanelState {
   metricFilter: MetricFilter | null
   hoverPoint: number | null
   childrenOpen: boolean
+  scrollToId: string | null
   triage: TriageState
   updated: number
   rev: number
@@ -93,6 +94,7 @@ export function stateFor(ctx: WindowContext, sessionId: string): PanelState {
     metricFilter: null,
     hoverPoint: null,
     childrenOpen: false,
+    scrollToId: null,
     triage: { runId: null, history: [], sending: false, result: null, error: null },
     updated: 0,
     rev: 0,
@@ -168,12 +170,14 @@ export function togglePause(ctx: WindowContext, st: PanelState): void {
 }
 
 export function setFilter(ctx: WindowContext, st: PanelState, filter: Filter): void {
+  st.scrollToId = null
   st.filter = filter
   persist(ctx, st)
   st.changed.Fire()
 }
 
 export function selectRun(_ctx: WindowContext, st: PanelState, id: string, wide: boolean): void {
+  st.scrollToId = null
   if (wide) {
     st.selected = st.selected === id ? null : id
   } else {
@@ -186,6 +190,12 @@ export function selectRun(_ctx: WindowContext, st: PanelState, id: string, wide:
 export function focusRun(st: PanelState, id: string, wide: boolean): void {
   if (wide) st.selected = id
   else st.expanded = id
+  if (st.filter !== "all") {
+    const run = st.data?.runs.find((item) => item.id === id)
+    const hidden = run && (st.filter === "single" ? run.calls !== 1 : st.filter === "errors" ? run.status !== "error" : false)
+    if (hidden || !run) st.filter = "all"
+  }
+  st.scrollToId = id
   st.pane = "output"
   st.changed.Fire()
 }
@@ -193,6 +203,7 @@ export function focusRun(st: PanelState, id: string, wide: boolean): void {
 export function clearSelection(st: PanelState, wide: boolean): void {
   if (wide) st.selected = null
   else st.expanded = null
+  st.scrollToId = null
   st.changed.Fire()
 }
 
