@@ -294,14 +294,21 @@ function filterBar(view: View, st: PanelState, ctx: WindowContext): UiNode {
 
 function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide: boolean, expanded?: Run | null): UiNode {
   if (runs.length === 0) return emptyList(st)
-  const scrollIndex = st.scrollToId ? runs.findIndex((run) => run.id === st.scrollToId) : -1
+  const items: Array<{ kind: "run" | "detail"; run: Run }> = []
+  for (const run of runs) {
+    items.push({ kind: "run", run })
+    if (!wide && expanded && expanded.id === run.id) items.push({ kind: "detail", run })
+  }
+  const scrollIndex = st.scrollToId
+    ? items.findIndex((item) => item.kind === "run" && item.run.id === st.scrollToId)
+    : -1
   return ui.virtualList({
     grow: 1,
     minH: 0,
-    count: runs.length,
+    count: items.length,
     estimatedRowHeight: 52,
-    version: stateVersion(view, st, [runs.length]),
-    rowKey: (index) => runs[index].id,
+    version: stateVersion(view, st, [runs.length, items.length]),
+    rowKey: (index) => (items[index].kind === "run" ? items[index].run.id : `${items[index].run.id}:detail`),
     scrollToIndex: scrollIndex >= 0 ? scrollIndex : undefined,
     scrollY: true,
     gap: 0,
@@ -312,11 +319,10 @@ function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide:
       }
     }),
     renderRow: (index) => {
-      const run = runs[index]
-      const inline = !wide && expanded && expanded.id === run.id
-      return inline
-        ? ui.col({ key: run.id, gap: 0 }, [runRow(view, st, ctx, run, wide), detailCard(view, st, ctx, expanded, false)])
-        : runRow(view, st, ctx, run, wide)
+      const item = items[index]
+      return item.kind === "detail"
+        ? detailCard(view, st, ctx, item.run, false)
+        : runRow(view, st, ctx, item.run, wide)
     },
   })
 }
