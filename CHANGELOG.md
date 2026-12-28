@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.1] - 2026-12-28
+
+### Fixed
+- Clicar em ver execucao no alerta de loops (e nas barras do grafico) rola a fita automaticamente ate a execucao correspondente, com lista virtual e scrollToIndex.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added
