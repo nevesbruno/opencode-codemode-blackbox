@@ -376,7 +376,7 @@ function detailView(view: View, ctx: WindowContext, st: PanelState): UiNode {
       ui.text(`${index + 1} / ${st.metricOrder.length}`, { size: TYPE.label, mono: true, color: "text-weak" }),
       button(view, "anterior", () => stepMetricRun(st, -1), { icon: "arrow-left", variant: "ghost" }),
       button(view, "próximo", () => stepMetricRun(st, 1), { icon: "arrow-right", variant: "ghost" }),
-      button(view, "janela", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand" }),
+      button(view, "expandir", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand" }),
     ]),
     factsStrip(view, run),
     runPanes(view, st, ctx, run),

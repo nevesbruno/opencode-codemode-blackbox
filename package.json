@@ -7,7 +7,7 @@
     ".": "./index.ts",
     "./server": "./index.ts",
     "./rpc": "./src/rpc.ts",
-    "./gui-experimental": "./gui/plugin.toml"
+    "./gui-experimental": "./plugin.toml"
   },
   "files": [
     "src",

@@ -173,6 +173,12 @@ export function selectRun(ctx: WindowContext, st: PanelState, id: string, wide: 
   st.changed.Fire()
 }
 
+export function focusRun(st: PanelState, id: string, wide: boolean): void {
+  if (wide) st.selected = id
+  else st.expanded = id
+  st.changed.Fire()
+}
+
 export function toggleChildren(st: PanelState): void {
   st.childrenOpen = !st.childrenOpen
   st.changed.Fire()

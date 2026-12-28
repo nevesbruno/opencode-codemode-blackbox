@@ -13,7 +13,7 @@ Painel lateral do OpenCode Desktop para observar o uso do Code Mode por sessão.
 - `src/inspect.ts`: consulta SQLite readonly e agrega a sessão inteira.
 - `src/rpc.ts` e `src/index.ts`: contrato e registro do RPC.
 - `src/chat.ts`, `src/triage.ts`, `src/insights.ts`: especialista, dossiê e captura de insights.
-- `gui/plugin.toml` e `gui/init.ts`: GUI plugin no contrato 1.22, carregada direto pelo desktop.
+- `plugin.toml` (raiz) e `gui/init.ts`: GUI plugin no contrato 1.22, carregado direto pelo desktop.
 - `gui/panel.ts`, `gui/metrics.ts`, `gui/detail.ts`, `gui/triage.ts`, `gui/tape.ts`: telas.
 - `gui/lib/`: markdown, formatadores, modelo de métricas e fases (lógica pura, testada).
 - `tests/`: servidor e lógica pura da GUI.
@@ -28,7 +28,7 @@ bun run validate:gui
 
 `typecheck` roda o tsconfig do servidor e o da GUI contra os tipos do contrato
 1.22 em `node_modules/@opencode/plugin/gui-experimental`. `validate:gui` confere
-`gui/plugin.toml` contra `plugin.schema.json`.
+`plugin.toml` contra `plugin.schema.json`.
 
 ## Recarga
 
