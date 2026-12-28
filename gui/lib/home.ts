@@ -88,6 +88,15 @@ export function loopAlert(runs: readonly RunForLoop[]): LoopAlert | null {
   return { count: target.loops, runId: target.id, label: actionLabel(target.label) || "execução" }
 }
 
+export function maxCallsRun(runs: readonly Pick<Run, "id" | "calls">[], maxCalls: number): string | null {
+  if (runs.length === 0) return null
+  const exact = runs.find((run) => run.calls === maxCalls)
+  if (exact) return exact.id
+  let best = runs[0]
+  for (const run of runs) if (run.calls > best.calls) best = run
+  return best.id
+}
+
 export interface ErrorAlert {
   runId: string
   label: string

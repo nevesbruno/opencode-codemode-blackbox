@@ -10,7 +10,7 @@ import {
   formatPercent,
   formatTokens,
 } from "./lib/format"
-import { durationBars, errorAlert, homeStats, loopAlert, type ErrorAlert, type HomeStats, type LoopAlert } from "./lib/home"
+import { durationBars, errorAlert, homeStats, loopAlert, maxCallsRun, type ErrorAlert, type HomeStats, type LoopAlert } from "./lib/home"
 import { actionLabel, runError, visibleRuns, type Filter, type Run } from "./lib/model"
 import { runPhase } from "./lib/phase"
 import { button, phaseColor, pill } from "./kit"
@@ -139,7 +139,7 @@ function dashboard(view: View, st: PanelState, runs: Run[], wide: boolean): UiNo
   const error = errorAlert(runs)
   const errorCount = Math.max(stats.errors, error ? 1 : 0)
   return ui.col({ px: 12, pt: 10, gap: 8 }, [
-    kpis(stats),
+    kpis(view, st, stats, runs, wide),
     errorCount > 0 ? errorBanner(view, st, error, errorCount, wide) : null,
     alert ? loopBanner(view, st, alert, wide) : stats.loops > 0 ? loopSummaryBanner(stats.loops) : null,
     durationChart(view, st, runs, wide),
@@ -155,9 +155,32 @@ function skeleton(): UiNode {
   ])
 }
 
-function kpiCard(title: string, value: string, unit: string | null, sub: string, color?: Color): UiNode {
+function kpiCard(
+  view: View,
+  title: string,
+  value: string,
+  unit: string | null,
+  sub: string,
+  color?: Color,
+  onPress?: () => void,
+  help?: string,
+): UiNode {
   return ui.col(
-    { grow: 1, minW: 0, gap: 2, pad: 10, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 8 },
+    {
+      grow: 1,
+      minW: 0,
+      gap: 2,
+      pad: 10,
+      fill: "surface-1",
+      border: "border-weak",
+      borderWidth: 1,
+      radius: 8,
+      hover: onPress ? "surface-hover" : undefined,
+      press: onPress ? "surface-press" : undefined,
+      cursor: onPress ? "pointer" : undefined,
+      help,
+      onPress: onPress ? view.Handler(() => onPress()) : undefined,
+    },
     [
       ui.text(title, { size: 10, mono: true, color: "text-faint", tracking: 1, truncate: true }),
       ui.row({ gap: 5, align: "center" }, [
@@ -169,16 +192,19 @@ function kpiCard(title: string, value: string, unit: string | null, sub: string,
   )
 }
 
-function kpis(stats: HomeStats): UiNode {
+function kpis(view: View, st: PanelState, stats: HomeStats, runs: Run[], wide: boolean): UiNode {
+  const maxRunId = maxCallsRun(runs, stats.maxCalls)
   return ui.col({ gap: 8 }, [
     ui.row({ gap: 8, align: "stretch" }, [
       kpiCard(
+        view,
         "EXECUÇÕES",
         compactCount(stats.execs),
         `· ${compactCount(stats.single)} únicas`,
         `${formatPercent(stats.singleShare)} em 1 chamada`,
       ),
       kpiCard(
+        view,
         "ERROS",
         compactCount(stats.errors),
         `de ${compactCount(stats.execs)}`,
@@ -188,16 +214,21 @@ function kpis(stats: HomeStats): UiNode {
     ]),
     ui.row({ gap: 8, align: "stretch" }, [
       kpiCard(
+        view,
         "MEDIANA",
         Number.isInteger(stats.medianCalls) ? compactCount(stats.medianCalls) : stats.medianCalls.toFixed(1).replace(".", ","),
         "chamadas/exec",
         "mediana de comandos por execução",
       ),
       kpiCard(
+        view,
         "MÁX CHAMADAS",
         compactCount(stats.maxCalls),
         "chamadas",
         "execução com mais chamadas",
+        undefined,
+        maxRunId ? () => focusRun(st, maxRunId, wide) : undefined,
+        maxRunId ? "abrir a execução com mais chamadas" : undefined,
       ),
     ]),
   ])

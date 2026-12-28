@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { formatMsParts } from "../gui/lib/format"
-import { durationBars, durationScale, errorAlert, homeStats, loopAlert } from "../gui/lib/home"
+import { durationBars, durationScale, errorAlert, homeStats, loopAlert, maxCallsRun } from "../gui/lib/home"
 import type { Run } from "../gui/lib/model"
 
 function run(over: Partial<Run>): Run {
@@ -95,6 +95,17 @@ describe("loopAlert", () => {
 
   test("sem loop não há alerta", () => {
     expect(loopAlert([run({ id: "a", loops: 0 })])).toBeNull()
+  })
+})
+
+describe("maxCallsRun", () => {
+  test("escolhe a execucao com mais chamadas", () => {
+    const runs = [run({ id: "a", calls: 2 }), run({ id: "b", calls: 8 }), run({ id: "c", calls: 1 })]
+    expect(maxCallsRun(runs, 8)).toBe("b")
+  })
+
+  test("sem execucoes nao ha alvo", () => {
+    expect(maxCallsRun([], 0)).toBeNull()
   })
 })
 
