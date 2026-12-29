@@ -72,7 +72,7 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
       ]),
     ]),
 
-    ui.col({ grow: 1, minH: 300, scrollY: true, pad: 12, gap: 10 }, [
+    ui.col({ grow: 1, minH: 300, scrollY: true, px: 14, py: 12, gap: 10 }, [
       run ? factsStrip(view, st, ctx, run, true) : null,
       ui.row({ gap: 8, align: "start", w: "full" }, [
         ui.box({ w: 28, h: 28, radius: 14, fill: "surface-3", center: true, shrink: true }, [
@@ -99,7 +99,9 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
               ]),
               ui.col({ gap: 2, grow: 1, minW: 0, w: "full" }, [
                 ui.text("especialista", { size: 10, color: "text-faint", mono: true }),
-                md(view, message.content, { size: TYPE.meta, compact: true }),
+                ui.col({ gap: 4, w: "full", px: 2, pt: 2, pb: 4 }, [
+                  md(view, message.content, { size: TYPE.meta, compact: true }),
+                ]),
               ]),
             ]),
       ),

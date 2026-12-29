@@ -48,6 +48,9 @@ export interface PanelState {
   poll: TaskHandle | null
   pending: TaskHandle | null
   editor: Editor | null
+  panelOpen: boolean
+  subscriptions: { Disconnect(): void }[]
+  lastSignature: string
 }
 
 interface Prefs {
@@ -111,12 +114,53 @@ export function stateFor(ctx: WindowContext, sessionId: string): PanelState {
     poll: null,
     pending: null,
     editor: sharedEditor,
+    panelOpen: false,
+    subscriptions: [],
+    lastSignature: "",
   }
   states.set(sessionId, st)
-  const Server = ctx.GetService("Server")
-  Server.OnEvent("session.updated").Connect(() => schedule(ctx, st))
-  Server.OnEvent("message.updated").Connect(() => schedule(ctx, st))
   return st
+}
+
+function connectEvents(ctx: WindowContext, st: PanelState): void {
+  if (st.subscriptions.length > 0) return
+  const Server = ctx.GetService("Server")
+  st.subscriptions.push(
+    Server.OnEvent("session.updated").Connect(() => schedule(ctx, st)),
+    Server.OnEvent("message.updated").Connect(() => schedule(ctx, st)),
+  )
+}
+
+function payloadSignature(payload: InspectResult): string {
+  const first = payload.runs?.[0]
+  return [
+    payload.runs?.length ?? 0,
+    first?.id ?? "-",
+    first?.completed ?? "-",
+    first?.status ?? "-",
+    first?.calls ?? "-",
+    first?.loops ?? "-",
+    first?.bytesOut ?? "-",
+    payload.session?.updated ?? "-",
+    payload.session?.busy ? 1 : 0,
+    payload.totals?.execs ?? "-",
+    payload.totals?.calls ?? "-",
+    payload.totals?.errors ?? "-",
+    payload.totals?.loops ?? "-",
+  ].join(":")
+}
+
+export function releaseIdleStates(ctx: WindowContext): void {
+  if (ctx.GetService("Dialog").AnyOpen()) return
+  for (const [id, st] of [...states.entries()]) {
+    if (st.panelOpen) continue
+    stopPolling(st)
+    for (const connection of st.subscriptions) connection.Disconnect()
+    st.subscriptions = []
+    st.data = null
+    st.triage = { runId: null, history: [], sending: false, result: null, error: null }
+    states.delete(id)
+  }
 }
 
 export function load(ctx: WindowContext, st: PanelState): void {
@@ -128,23 +172,28 @@ export function load(ctx: WindowContext, st: PanelState): void {
       limit: 200,
     })
     st.loading = false
-    st.rev += 1
     const payload = rpcPayload<InspectResult>(res.json)
     if (res.ok && payload) {
+      const signature = payloadSignature(payload)
       st.data = payload
       st.error = null
       st.updated = Date.now()
       if (st.selected && !payload.runs?.some((run) => run.id === st.selected)) st.selected = null
       if (st.expanded && !payload.runs?.some((run) => run.id === st.expanded)) st.expanded = null
       if (st.metricRun && !payload.runs?.some((run) => run.id === st.metricRun)) st.metricRun = null
+      if (signature === st.lastSignature) return
+      st.lastSignature = signature
+      st.rev += 1
     } else {
       st.error = res.error ?? errorText(payload ?? res.json)
+      st.rev += 1
     }
     st.changed.Fire()
   })
 }
 
 export function startPolling(ctx: WindowContext, st: PanelState): void {
+  connectEvents(ctx, st)
   st.poll?.cancel()
   const tick = () => {
     st.poll = task.delay(2, () => {
@@ -160,6 +209,8 @@ export function stopPolling(st: PanelState): void {
   st.poll = null
   st.pending?.cancel()
   st.pending = null
+  for (const connection of st.subscriptions) connection.Disconnect()
+  st.subscriptions = []
 }
 
 export function persist(ctx: WindowContext, st: PanelState): void {
