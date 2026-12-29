@@ -60,12 +60,14 @@ export function button(
   })
 }
 
-function richItems(tokens: InlineToken[]): UiRichItem[] {
+function richItems(tokens: InlineToken[], compact = false): UiRichItem[] {
   return tokens.map((token) => ({
     text: token.text,
     bold: token.bold,
     italic: token.italic,
-    mono: token.code,
+    mono: compact ? false : token.code,
+    weight: compact && token.code ? ("medium" as const) : undefined,
+    color: compact && token.code ? ("text-strong" as const) : undefined,
     underline: token.href ? true : undefined,
     href: token.href,
   }))
@@ -77,6 +79,7 @@ export function md(
   opts: { size?: number; compact?: boolean; onLink?: (href: string) => void } = {},
 ): UiNode {
   const size = opts.size ?? TYPE.body
+  const inline = (tokens: InlineToken[]) => richItems(tokens, opts.compact)
   const onLink = opts.onLink
     ? view.Handler((event: UiEvent) => {
         const href = event.path ?? event.text ?? ""
@@ -96,11 +99,11 @@ export function md(
             minW: 0,
           })
         case "paragraph":
-          return ui.rich(richItems(parseInline(block.text)), { size, wrap: true, grow: 1, minW: 0, w: "full", onLink })
+          return ui.rich(inline(parseInline(block.text)), { size, wrap: true, grow: 1, minW: 0, w: "full", onLink })
         case "quote":
           return ui.row({ gap: 6, align: "stretch", w: "full" }, [
             ui.box({ w: 2, fill: "border-weak" }),
-            ui.rich(richItems(parseInline(block.text)), { size, color: "text-weak", wrap: true, grow: 1, minW: 0 }),
+            ui.rich(inline(parseInline(block.text)), { size, color: "text-weak", wrap: true, grow: 1, minW: 0 }),
           ]) 
         case "rule":
           return ui.divider()
@@ -117,7 +120,7 @@ export function md(
                   mono: block.ordered,
                   shrink: true,
                 }),
-                ui.rich(richItems(parseInline(item)), { size, wrap: true, grow: 1, minW: 0, onLink }),
+                ui.rich(inline(parseInline(item)), { size, wrap: true, grow: 1, minW: 0, onLink }),
               ]),
             ),
           )
