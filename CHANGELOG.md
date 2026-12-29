@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.14] - 2026-12-29
+
+### Changed
+- Removido o polling periodico do painel: atualizacao agora vem dos eventos da sessao filtrados, da carga ao focar, do botao atualizar, da retomada apos pausa e de um refresh unico ao fechar dialogo (eventos ficam suspensos enquanto a modal esta aberta).
+
 ## [0.8.13] - 2026-12-29
 
 ### Added
