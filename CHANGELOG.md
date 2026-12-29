@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.11] - 2026-12-29
+
+### Fixed
+- Assinaturas de eventos de sessao agora sao criadas ao focar o painel e desconectadas ao fechar; estado da sessao e historico sao liberados quando painel ou dialogo fecham, sem acumular conexoes nem dados entre sessoes.
+- Carregamentos sem mudanca real nao incrementam mais o estado nem forcam re-render do painel a cada ciclo.
+- Corpo da Triagem ganhou respiro lateral e vertical, com margem interna tambem nas respostas do especialista.
+
 ## [0.8.10] - 2026-12-29
 
 ### Fixed
