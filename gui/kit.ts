@@ -87,23 +87,25 @@ export function md(
       })
     : undefined
   return ui.col(
-    { gap: 6, w: "full" },
+    { gap: opts.compact ? 8 : 6, w: "full" },
     parseMarkdown(source).map((block) => {
       switch (block.type) {
         case "heading":
           return ui.text(block.text, {
             size: opts.compact ? size + 1 : block.level <= 2 ? TYPE.title : size + 1,
             weight: "semibold",
+            lineHeight: 1.3,
             wrap: true,
             w: "full",
             minW: 0,
+            pt: opts.compact ? 2 : 0,
           })
         case "paragraph":
-          return ui.rich(inline(parseInline(block.text)), { size, wrap: true, grow: 1, minW: 0, w: "full", onLink })
+          return ui.rich(inline(parseInline(block.text)), { size, lineHeight: opts.compact ? 1.55 : 1.45, wrap: true, grow: 1, minW: 0, w: "full", onLink })
         case "quote":
           return ui.row({ gap: 6, align: "stretch", w: "full" }, [
             ui.box({ w: 2, fill: "border-weak" }),
-            ui.rich(inline(parseInline(block.text)), { size, color: "text-weak", wrap: true, grow: 1, minW: 0 }),
+            ui.rich(inline(parseInline(block.text)), { size, lineHeight: 1.5, color: "text-weak", wrap: true, grow: 1, minW: 0 }),
           ]) 
         case "rule":
           return ui.divider()
@@ -111,7 +113,7 @@ export function md(
           return ui.code({ content: block.code, language: block.language || "texto", wrap: true })
         case "list":
           return ui.col(
-            { gap: 3, w: "full" },
+            { gap: opts.compact ? 6 : 3, w: "full" },
             block.items.map((item, index) =>
               ui.row({ gap: 6, align: "start", w: "full" }, [
                 ui.text(block.ordered ? `${index + 1}.` : "\u2022", {
@@ -120,7 +122,7 @@ export function md(
                   mono: block.ordered,
                   shrink: true,
                 }),
-                ui.rich(inline(parseInline(item)), { size, wrap: true, grow: 1, minW: 0, onLink }),
+                ui.rich(inline(parseInline(item)), { size, lineHeight: opts.compact ? 1.55 : 1.45, wrap: true, grow: 1, minW: 0, onLink }),
               ]),
             ),
           )
