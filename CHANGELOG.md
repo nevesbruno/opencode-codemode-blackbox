@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.10] - 2026-12-29
+
+### Fixed
+- Polling e eventos de sessao pausam enquanto um dialogo esta aberto, eliminando re-render a cada 2s e o atraso em botoes e digitacao.
+- Texto da Triagem quebra corretamente dentro da largura da modal e titulos do markdown usam o mesmo tamanho e fonte do restante da interface.
+
 ## [0.8.9] - 2026-12-29
 
 ### Fixed
