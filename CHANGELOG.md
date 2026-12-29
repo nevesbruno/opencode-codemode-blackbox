@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.13] - 2026-12-29
+
+### Added
+- Historico da Triagem fica gravado por execucao no Store do app, sobrevive ao fechamento da modal e a reabertura, com teto de 30 execucoes e 60 mensagens.
+### Changed
+- Atualizacao do painel passa a escutar eventos da sessao (session.updated, message.updated, session.idle e session.status) filtrados pela sessao aberta, com debounce curto; o polling de 2s vira reconciliacao de 15s e carga imediata ao focar.
+
 ## [0.8.12] - 2026-12-29
 
 ### Fixed
