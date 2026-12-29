@@ -44,7 +44,7 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
     : "Execução não encontrada. Atualize o painel e tente de novo."
 
   const phase = run ? runPhase(run) : "neutral"
-  return ui.col({ w: "full", h: "full", fill: "bg-base" }, [
+  return ui.col({ w: "full", h: "full", minH: 520, fill: "bg-base" }, [
     ui.col({ gap: 6, px: 14, pt: 12, pb: 10, border: "border-weak", borderWidth: 1 }, [
       ui.row({ align: "center", gap: 10 }, [
         ui.box({ w: 3, h: 40, radius: 2, fill: phaseColor(phase, view.dark) }),
@@ -72,7 +72,7 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
       ]),
     ]),
 
-    ui.col({ grow: 1, minH: 0, scrollY: true, pad: 12, gap: 8 }, [
+    ui.col({ grow: 1, minH: 300, scrollY: true, pad: 12, gap: 10 }, [
       run ? factsStrip(view, st, ctx, run, true) : null,
       ui.row({ gap: 8, align: "start" }, [
         ui.box({ w: 28, h: 28, radius: 14, fill: "surface-3", center: true, shrink: true }, [

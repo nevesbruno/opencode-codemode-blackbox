@@ -80,7 +80,7 @@ function build(view: View, ctx: WindowContext, st: PanelState): UiNode {
   const data = st.data
   const ordered = chronological(data?.runs ?? [], 200)
   const totals = data?.totals
-  return ui.col({ w: "full", h: "full", fill: "bg-base" }, [
+  return ui.col({ w: "full", h: "full", minH: 560, fill: "bg-base" }, [
     ui.col({ px: 14, pt: 12, pb: 10, gap: 6, border: "border-weak", borderWidth: 1 }, [
       ui.row({ align: "center", gap: 10 }, [
         ui.box({ w: 3, h: 38, radius: 2, fill: "accent" }),
@@ -110,7 +110,7 @@ function build(view: View, ctx: WindowContext, st: PanelState): UiNode {
     !data
       ? ui.col({ grow: 1, center: true }, [ui.text("aguardando dados da sessão", { size: TYPE.meta, color: "text-weak" })])
       : st.metricRun
-        ? ui.col({ grow: 1, minH: 0, scrollY: true, pad: 14, gap: 12 }, [dossier(view, ctx, st, data, ordered)])
+        ? ui.col({ grow: 1, minH: 300, scrollY: true, pad: 14, gap: 12 }, [dossier(view, ctx, st, data, ordered)])
         : ui.col({ grow: 1, minH: 0 }, [
             ui.tabs({
               items: SECTIONS.map((section) => ({ id: section.id, label: section.label })),
@@ -121,7 +121,7 @@ function build(view: View, ctx: WindowContext, st: PanelState): UiNode {
                 if (value) setMetricsSection(st, value)
               }),
             }),
-            ui.col({ grow: 1, minH: 0, scrollY: true, pad: 14, gap: 12 }, [
+            ui.col({ grow: 1, minH: 320, scrollY: true, pad: 14, gap: 12 }, [
               st.metrics === "analysis"
                 ? analysisSection(view, ctx, st, data, ordered)
                 : st.metrics === "runs"

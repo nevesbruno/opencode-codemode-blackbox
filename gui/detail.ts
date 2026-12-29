@@ -11,24 +11,25 @@ export function openDetail(ctx: WindowContext, sessionId: string, runId: string)
   ctx.GetService("Dialog").Open("detail", { sessionId, runId })
 }
 
-type FactOpts = { color?: Color; onPress?: () => void; help?: string }
+type FactOpts = { color?: Color; onPress?: () => void; help?: string; compact?: boolean }
 
 function factCell(view: View, title: string, value: string, opts: FactOpts = {}): UiNode {
   const clickable = Boolean(opts.onPress)
+  const compact = Boolean(opts.compact)
   const body = [
     ui.row({ align: "center", gap: 3 }, [
       ui.text(title, { size: 10, mono: true, color: "text-faint", tracking: 1, truncate: true, grow: 1 }),
       clickable ? ui.text("↗", { size: 9, color: "text-faint" }) : null,
     ]),
-    ui.text(value, { size: TYPE.body, weight: "semibold", color: opts.color ?? "text-strong", truncate: true, tabular: true }),
+    ui.text(value, { size: compact ? TYPE.label : TYPE.body, weight: "semibold", color: opts.color ?? "text-strong", truncate: true, tabular: true }),
   ]
   return ui.col(
     {
       grow: 1,
-      minW: 86,
+      minW: compact ? 54 : 86,
       gap: 2,
-      px: 9,
-      py: 7,
+      px: compact ? 6 : 9,
+      py: compact ? 5 : 7,
       fill: "surface-1",
       border: "border-weak",
       borderWidth: 1,
@@ -65,23 +66,28 @@ export function factsStrip(view: View, st: PanelState, ctx: WindowContext, run: 
         ]),
     factCell(view, "fase", PHASE_LABEL[phase], {
       color: phaseColor(phase, view.dark),
+      compact,
       onPress: () => openAnalysis(ctx, st, { filter: { kind: "phase", id: phase }, scope: "filter" }),
       help: "recortar a análise por esta fase",
     }),
     factCell(view, "chamadas", String(run.calls), {
+      compact,
       onPress: () => openAnalysis(ctx, st, { metric: "calls", focusId: run.id }),
       help: "abrir a análise de chamadas com esta execução destacada",
     }),
     factCell(view, "duração", formatMs(run.ms), {
+      compact,
       onPress: () => openAnalysis(ctx, st, { metric: "ms", focusId: run.id }),
       help: "abrir a análise de duração com esta execução destacada",
     }),
     factCell(view, "saída", formatBytes(run.bytesOut), {
+      compact,
       onPress: () => openAnalysis(ctx, st, { metric: "bytesOut", focusId: run.id }),
       help: "abrir a análise de saída com esta execução destacada",
     }),
     factCell(view, "status", statusLabel(run), {
       color: statusColor,
+      compact,
       ...(sid !== "completed"
         ? {
             onPress: () => openAnalysis(ctx, st, { filter: { kind: "status", id: sid }, scope: "filter" }),
