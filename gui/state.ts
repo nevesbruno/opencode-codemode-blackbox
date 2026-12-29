@@ -69,10 +69,59 @@ function prefs(ctx: WindowContext): StoreValue<Prefs> {
   return ctx.GetService("Store").Value<Prefs>("panel-ui", { filter: "all", paused: false })
 }
 
+interface StoredTriage {
+  history: ChatMessage[]
+  result: ChatResult | null
+}
+
+const TRIAGE_STORE = "triage-history"
+const TRIAGE_MAX_RUNS = 30
+const TRIAGE_MAX_MESSAGES = 60
+
+function triageStore(ctx: WindowContext): StoreValue<Record<string, StoredTriage>> {
+  return ctx.GetService("Store").Value<Record<string, StoredTriage>>(TRIAGE_STORE, {})
+}
+
+function triageKey(sessionId: string, runId: string): string {
+  return `${sessionId}:${runId}`
+}
+
+function loadTriageHistory(ctx: WindowContext, sessionId: string, runId: string): StoredTriage | null {
+  const all = triageStore(ctx).Get() ?? {}
+  return all[triageKey(sessionId, runId)] ?? null
+}
+
+function saveTriageHistory(ctx: WindowContext, sessionId: string, runId: string, history: ChatMessage[], result: ChatResult | null): void {
+  const store = triageStore(ctx)
+  const all = { ...(store.Get() ?? {}) }
+  all[triageKey(sessionId, runId)] = { history: history.slice(-TRIAGE_MAX_MESSAGES), result }
+  const keys = Object.keys(all)
+  if (keys.length > TRIAGE_MAX_RUNS) {
+    for (const key of keys.slice(0, keys.length - TRIAGE_MAX_RUNS)) delete all[key]
+  }
+  store.Set(all)
+}
+
+function eventSessionId(event: unknown): string | null {
+  const data = (event as { data?: Record<string, unknown> })?.data ?? (event as Record<string, unknown> | undefined)
+  if (!data) return null
+  const candidates = [
+    data.sessionID,
+    data.sessionId,
+    (data.info as Record<string, unknown> | undefined)?.sessionID,
+    (data.info as Record<string, unknown> | undefined)?.sessionId,
+    (data.part as Record<string, unknown> | undefined)?.sessionID,
+    (data.properties as Record<string, unknown> | undefined)?.sessionID,
+    (data.properties as Record<string, unknown> | undefined)?.sessionId,
+  ]
+  for (const value of candidates) if (typeof value === "string" && value) return value
+  return null
+}
+
 function schedule(ctx: WindowContext, st: PanelState): void {
   if (st.paused) return
   st.pending?.cancel()
-  st.pending = task.delay(1, () => {
+  st.pending = task.delay(0.3, () => {
     st.pending = null
     if (!ctx.GetService("Dialog").AnyOpen()) load(ctx, st)
   })
@@ -125,10 +174,13 @@ export function stateFor(ctx: WindowContext, sessionId: string): PanelState {
 function connectEvents(ctx: WindowContext, st: PanelState): void {
   if (st.subscriptions.length > 0) return
   const Server = ctx.GetService("Server")
-  st.subscriptions.push(
-    Server.OnEvent("session.updated").Connect(() => schedule(ctx, st)),
-    Server.OnEvent("message.updated").Connect(() => schedule(ctx, st)),
-  )
+  const watch = (prefix: string) =>
+    Server.OnEvent(prefix).Connect((event: unknown) => {
+      const sessionID = eventSessionId(event)
+      if (sessionID && sessionID !== st.sessionId) return
+      schedule(ctx, st)
+    })
+  st.subscriptions.push(watch("session.updated"), watch("message.updated"), watch("session.idle"), watch("session.status"))
 }
 
 function payloadSignature(payload: InspectResult): string {
@@ -195,8 +247,9 @@ export function load(ctx: WindowContext, st: PanelState): void {
 export function startPolling(ctx: WindowContext, st: PanelState): void {
   connectEvents(ctx, st)
   st.poll?.cancel()
+  load(ctx, st)
   const tick = () => {
-    st.poll = task.delay(2, () => {
+    st.poll = task.delay(15, () => {
       if (!st.paused && !ctx.GetService("Dialog").AnyOpen()) load(ctx, st)
       tick()
     })
@@ -282,7 +335,12 @@ export function copy(ctx: WindowContext, st: PanelState, key: string, text: stri
 }
 
 export function openTriage(ctx: WindowContext, st: PanelState, runId: string): void {
-  if (st.triage.runId !== runId) st.triage = { runId, history: [], sending: false, result: null, error: null }
+  if (st.triage.runId !== runId) {
+    const saved = loadTriageHistory(ctx, st.sessionId, runId)
+    st.triage = saved
+      ? { runId, history: saved.history, sending: false, result: saved.result, error: null }
+      : { runId, history: [], sending: false, result: null, error: null }
+  }
   st.editor?.SetText("")
   ctx.GetService("Dialog").Open("triage", { sessionId: st.sessionId })
   st.changed.Fire()
@@ -290,7 +348,8 @@ export function openTriage(ctx: WindowContext, st: PanelState, runId: string): v
 
 export function sendChat(ctx: WindowContext, st: PanelState): void {
   const text = st.editor?.Text().trim() ?? ""
-  if (!text || st.triage.sending || !st.triage.runId) return
+  const runId = st.triage.runId
+  if (!text || st.triage.sending || !runId) return
   const history: ChatMessage[] = [...st.triage.history, { role: "user", content: text }]
   st.triage.history = history
   st.triage.result = null
@@ -301,7 +360,7 @@ export function sendChat(ctx: WindowContext, st: PanelState): void {
   task.spawn(async () => {
     const res = await ctx.GetService("Server").RpcAsync<ChatResult>("codemode-panel", "chat", {
       sessionID: st.sessionId,
-      runID: st.triage.runId,
+      runID: runId,
       history,
       summary: summaryFor(st.data),
     })
@@ -309,11 +368,14 @@ export function sendChat(ctx: WindowContext, st: PanelState): void {
     const payload = rpcPayload<ChatResult>(res.json)
     if (res.ok && payload) {
       st.triage.result = payload
-      if (payload.reply) st.triage.history = [...st.triage.history, { role: "assistant", content: payload.reply }]
       if (payload.error) st.triage.error = payload.error
     } else {
       st.triage.error = res.error ?? errorText(payload ?? res.json)
     }
+    const reply = st.triage.result?.reply
+    const nextHistory = reply ? [...st.triage.history, { role: "assistant" as const, content: reply }] : st.triage.history
+    st.triage.history = nextHistory
+    saveTriageHistory(ctx, st.sessionId, runId, nextHistory, st.triage.result)
     st.changed.Fire()
   })
 }
