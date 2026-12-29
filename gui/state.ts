@@ -1,8 +1,10 @@
 import { errorText, rpcPayload, summaryFor, type ChatMessage, type ChatResult, type Filter, type InspectResult } from "./lib/model"
+import { chronological } from "./lib/metrics-model"
+import type { AnalysisFilter, AnalysisMetric, AnalysisScope, StatusChip } from "./lib/analysis"
 
-export type MetricsSection = "summary" | "chart" | "distribution" | "runs"
+export type MetricsSection = "summary" | "analysis" | "runs"
 export type Pane = "script" | "output"
-export type ChartMetric = "calls" | "ms" | "bytesOut"
+export type ChartMetric = AnalysisMetric
 
 export interface TriageState {
   runId: string | null
@@ -12,10 +14,7 @@ export interface TriageState {
   error: string | null
 }
 
-export interface MetricFilter {
-  kind: "calls" | "output" | "rhythm"
-  id: string
-}
+export type MetricFilter = AnalysisFilter
 
 export interface PanelState {
   sessionId: string
@@ -33,6 +32,10 @@ export interface PanelState {
   metricOrigin: "chart" | "bucket" | "rhythm" | "list" | null
   metricOrder: string[]
   metricFilter: MetricFilter | null
+  metricScope: AnalysisScope
+  metricFocus: string | null
+  runsFilter: StatusChip["id"]
+  listSelected: string | null
   hoverPoint: number | null
   childrenOpen: boolean
   scrollToId: string | null
@@ -92,6 +95,10 @@ export function stateFor(ctx: WindowContext, sessionId: string): PanelState {
     metricOrigin: null,
     metricOrder: [],
     metricFilter: null,
+    metricScope: "all",
+    metricFocus: null,
+    runsFilter: "all",
+    listSelected: null,
     hoverPoint: null,
     childrenOpen: false,
     scrollToId: null,
@@ -266,19 +273,116 @@ export function openMetrics(ctx: WindowContext, st: PanelState, section: Metrics
   st.metricOrigin = null
   st.metricOrder = []
   st.metricFilter = null
+  st.metricScope = "all"
+  st.metricFocus = null
+  st.listSelected = null
   st.hoverPoint = null
   ctx.GetService("Dialog").Open("metrics", { sessionId: st.sessionId })
   st.changed.Fire()
 }
 
+function analysisIndex(st: PanelState, runId: string | null): number | null {
+  if (!runId) return null
+  const ordered = chronological(st.data?.runs ?? [], 200)
+  const index = ordered.findIndex((run) => run.id === runId)
+  return index >= 0 ? index : null
+}
+
+export function showAnalysis(
+  st: PanelState,
+  opts: {
+    metric?: ChartMetric
+    filter?: MetricFilter | null
+    scope?: AnalysisScope
+    focusId?: string
+    listSelected?: string | null
+  } = {},
+): void {
+  st.metrics = "analysis"
+  if (opts.metric) st.chartMetric = opts.metric
+  st.metricFilter = opts.filter ?? null
+  st.metricScope = opts.filter ? (opts.scope ?? "filter") : "all"
+  st.metricFocus = opts.focusId ?? null
+  st.listSelected = opts.listSelected ?? null
+  st.metricRun = null
+  st.metricOrigin = null
+  st.metricOrder = []
+  st.hoverPoint = opts.focusId ? analysisIndex(st, opts.focusId) : null
+  st.changed.Fire()
+}
+
+export function openAnalysis(
+  ctx: WindowContext,
+  st: PanelState,
+  opts: {
+    metric?: ChartMetric
+    filter?: MetricFilter | null
+    scope?: AnalysisScope
+    focusId?: string
+    listSelected?: string | null
+  } = {},
+): void {
+  showAnalysis(st, opts)
+  ctx.GetService("Dialog").Open("metrics", { sessionId: st.sessionId })
+}
+
+export function openRunList(ctx: WindowContext, st: PanelState, runId: string): void {
+  st.metrics = "runs"
+  st.metricRun = null
+  st.metricOrigin = null
+  st.metricOrder = []
+  st.runsFilter = "all"
+  st.listSelected = runId
+  ctx.GetService("Dialog").Open("metrics", { sessionId: st.sessionId })
+  st.changed.Fire()
+}
+
+export function setRunsFilter(st: PanelState, filter: StatusChip["id"]): void {
+  st.runsFilter = filter
+  st.listSelected = null
+  st.changed.Fire()
+}
+
+export function setListSelected(st: PanelState, id: string | null): void {
+  st.listSelected = id
+  st.changed.Fire()
+}
+
 export function setChartMetric(st: PanelState, metric: ChartMetric): void {
   st.chartMetric = metric
+  st.metricFocus = null
+  st.hoverPoint = null
   st.changed.Fire()
+}
+
+export function setMetricScope(st: PanelState, scope: AnalysisScope): void {
+  st.metricScope = scope
+  st.hoverPoint = null
+  st.changed.Fire()
+}
+
+export function clearMetricFilter(st: PanelState): void {
+  st.metricFilter = null
+  st.metricScope = "all"
+  st.metricFocus = null
+  st.hoverPoint = null
+  st.changed.Fire()
+}
+
+export function toggleBucketFilter(st: PanelState, kind: "calls" | "output", id: string): void {
+  const same = st.metricFilter && st.metricFilter.kind === kind && st.metricFilter.id === id
+  showAnalysis(st, same ? {} : { filter: { kind, id }, scope: "filter" })
 }
 
 export function setMetricsSection(st: PanelState, section: MetricsSection): void {
   st.metrics = section
-  st.metricFilter = null
+  st.metricRun = null
+  st.metricFocus = null
+  st.hoverPoint = null
+  if (section !== "analysis") {
+    st.metricFilter = null
+    st.metricScope = "all"
+  }
   st.changed.Fire()
 }
 
@@ -286,6 +390,7 @@ export function openMetricRun(st: PanelState, runId: string, origin: NonNullable
   st.metricRun = runId
   st.metricOrigin = origin
   st.metricOrder = order
+  st.metricFocus = null
   st.changed.Fire()
 }
 
@@ -315,15 +420,19 @@ export function setHoverPoint(st: PanelState, index: number | null): void {
 }
 
 export function stateVersion(view: View, st: PanelState, extra: (string | number | null | undefined)[] = []): string {
-  const filter = st.metricFilter ? st.metricFilter.kind + st.metricFilter.id : "-"
+  const filter = st.metricFilter ? st.metricFilter.kind + ":" + st.metricFilter.id : "-"
   return [
     st.changed.Version(),
     st.rev,
     view.dark ? 1 : 0,
     st.metrics ?? "-",
     st.chartMetric,
+    st.metricScope,
     st.metricRun ?? "-",
     st.metricOrigin ?? "-",
+    st.metricFocus ?? "-",
+    st.runsFilter,
+    st.listSelected ?? "-",
     filter,
     st.hoverPoint ?? "-",
     st.triage.runId ?? "-",

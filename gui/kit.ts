@@ -2,6 +2,8 @@ import ui from "@opencode/ui"
 import { parseInline, parseMarkdown, type InlineToken } from "./lib/markdown"
 import type { RunPhase } from "./theme"
 import { TYPE, phaseHex } from "./theme"
+import { statusLabel, statusTone } from "./lib/analysis"
+import type { Run } from "./lib/model"
 
 export function phaseColor(phase: RunPhase, dark: boolean): Color {
   return ui.hex(phaseHex(phase, dark))
@@ -15,6 +17,12 @@ export function pill(
     { px: 6, h: 18, radius: 9, align: "center", shrink: true, fill: opts.fill ?? "surface-2" },
     [ui.text(text, { size: opts.size ?? TYPE.label, mono: opts.mono, color: opts.color ?? "text-weak", noWrap: true })],
   )
+}
+
+export function statusPill(run: Pick<Run, "status" | "loops" | "trunc" | "parallel" | "gate">): UiNode {
+  const tone = statusTone(run)
+  const color = tone === "danger" ? "status-danger" : tone === "warning" ? "status-warning" : tone === "success" ? "status-success" : "text-weak"
+  return pill(statusLabel(run), { color })
 }
 
 export function label(text: string, opts: { color?: Color; grow?: number } = {}): UiNode {

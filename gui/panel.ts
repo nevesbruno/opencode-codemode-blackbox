@@ -490,7 +490,7 @@ function detailCard(view: View, st: PanelState, ctx: WindowContext, run: Run, wi
         ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }),
         button(view, "fechar", () => clearSelection(st, wide), { icon: "close", variant: "ghost" }),
       ]),
-      factsStrip(view, run),
+      factsStrip(view, st, ctx, run, true),
       runPanes(view, st, ctx, run),
       ui.row({ gap: 6, align: "center", wrap: true }, [
         button(view, "expandir", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand", variant: "ghost" }),

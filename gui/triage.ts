@@ -1,8 +1,10 @@
 import ui from "@opencode/ui"
 import { TYPE } from "./theme"
-import { compactCount, formatBytes, formatMs } from "./lib/format"
+import { compactCount, formatBytes, formatClock, formatMs } from "./lib/format"
 import { actionLabel, type ChatIssue } from "./lib/model"
-import { md, pill } from "./kit"
+import { md, phaseColor, pill, statusPill } from "./kit"
+import { runPhase } from "./lib/phase"
+import { factsStrip } from "./detail"
 import { copy, sendChat, stateFor, stateVersion } from "./state"
 
 const SUGGESTIONS = ["o que este script fez?", "houve erro?", "como melhorar?"]
@@ -41,12 +43,25 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
     ? `Execução: ${actionLabel(run.label) || "execução"} · ${compactCount(run.calls)} chamadas · ${formatMs(run.ms)} · ${formatBytes(run.bytesOut)}${run.error ? ` · erro: ${run.error}` : ""}`
     : "Execução não encontrada. Atualize o painel e tente de novo."
 
+  const phase = run ? runPhase(run) : "neutral"
   return ui.col({ w: "full", h: "full", fill: "bg-base" }, [
-    ui.col({ gap: 6, px: 12, pt: 10, pb: 8, border: "border-weak", borderWidth: 1 }, [
-      ui.row({ align: "center", gap: 8 }, [
-        ui.text("TRIAGEM", { size: 11, weight: "semibold", mono: true, tracking: 2, color: "text-weak" }),
-        ui.text("especialista por execução", { size: TYPE.label, color: "text-faint" }),
-        ui.spacer(),
+    ui.col({ gap: 6, px: 14, pt: 12, pb: 10, border: "border-weak", borderWidth: 1 }, [
+      ui.row({ align: "center", gap: 10 }, [
+        ui.box({ w: 3, h: 40, radius: 2, fill: phaseColor(phase, view.dark) }),
+        ui.col({ gap: 3, grow: 1, minW: 0 }, [
+          ui.row({ align: "center", gap: 6, wrap: true }, [
+            ui.text("TRIAGEM", { size: 10, weight: "semibold", mono: true, tracking: 2, color: "text-faint" }),
+            ui.text("·", { size: 10, color: "text-faint" }),
+            ui.text("ESPECIALISTA POR EXECUÇÃO", { size: 10, weight: "semibold", mono: true, tracking: 1, color: "text-weak" }),
+            result?.kind ? stamp(result.kind) : null,
+            result?.usage ? pill(`${result.usage.input + result.usage.output} tokens`, { mono: true }) : null,
+          ]),
+          ui.row({ align: "center", gap: 8, wrap: true }, [
+            run ? ui.text(actionLabel(run.label) || "execução", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }) : ui.text("sem execução", { size: TYPE.title, weight: "semibold" }),
+            run ? statusPill(run) : null,
+            run ? ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }) : null,
+          ]),
+        ]),
         ui.button({
           text: "Fechar",
           icon: "close",
@@ -55,14 +70,10 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
           onPress: view.Handler(() => ctx.GetService("Dialog").Close()),
         }),
       ]),
-      ui.row({ align: "center", gap: 6, wrap: true }, [
-        run ? pill(actionLabel(run.label) || "execução", { mono: true }) : pill("sem execução"),
-        result?.kind ? stamp(result.kind) : null,
-        result?.usage ? pill(`${result.usage.input + result.usage.output} tokens`, { mono: true }) : null,
-      ]),
     ]),
 
-    ui.col({ grow: 1, minH: 0, scrollY: true, pad: 10, gap: 8 }, [
+    ui.col({ grow: 1, minH: 0, scrollY: true, pad: 12, gap: 8 }, [
+      run ? factsStrip(view, st, ctx, run, true) : null,
       ui.row({ gap: 8, align: "start" }, [
         ui.box({ w: 28, h: 28, radius: 14, fill: "surface-3", center: true, shrink: true }, [
           ui.icon("brain", { size: 14, color: "text-weak" }),
