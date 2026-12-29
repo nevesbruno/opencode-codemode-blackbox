@@ -202,6 +202,16 @@ function payloadSignature(payload: InspectResult): string {
   ].join(":")
 }
 
+export function resumeAfterDialog(ctx: WindowContext): void {
+  task.delay(1, () => {
+    releaseIdleStates(ctx)
+    if (ctx.GetService("Dialog").AnyOpen()) return
+    for (const st of states.values()) {
+      if (st.panelOpen && !st.paused) load(ctx, st)
+    }
+  })
+}
+
 export function releaseIdleStates(ctx: WindowContext): void {
   if (ctx.GetService("Dialog").AnyOpen()) return
   for (const [id, st] of [...states.entries()]) {
@@ -247,14 +257,8 @@ export function load(ctx: WindowContext, st: PanelState): void {
 export function startPolling(ctx: WindowContext, st: PanelState): void {
   connectEvents(ctx, st)
   st.poll?.cancel()
+  st.poll = null
   load(ctx, st)
-  const tick = () => {
-    st.poll = task.delay(15, () => {
-      if (!st.paused && !ctx.GetService("Dialog").AnyOpen()) load(ctx, st)
-      tick()
-    })
-  }
-  tick()
 }
 
 export function stopPolling(st: PanelState): void {
@@ -278,6 +282,7 @@ export function togglePause(ctx: WindowContext, st: PanelState): void {
   st.paused = !st.paused
   persist(ctx, st)
   st.changed.Fire()
+  if (!st.paused) load(ctx, st)
 }
 
 export function setFilter(ctx: WindowContext, st: PanelState, filter: Filter): void {

@@ -3,7 +3,7 @@ import { renderPanel } from "./panel"
 import { renderMetrics } from "./metrics"
 import { renderTriage } from "./triage"
 import { renderDetailDialog } from "./detail"
-import { releaseIdleStates, setTriageEditor, startPolling, stateFor, stopPolling } from "./state"
+import { releaseIdleStates, resumeAfterDialog, setTriageEditor, startPolling, stateFor, stopPolling } from "./state"
 
 export default plugin.defineWindow((ctx) => {
   const Layout = ctx.GetService("Layout")
@@ -48,7 +48,7 @@ export default plugin.defineWindow((ctx) => {
     title: "Detalhe da execução",
     size: "large",
     render: (view, props) => renderDetailDialog(view, ctx, props.data?.sessionId, props.data?.runId),
-    onDismiss: () => task.delay(1, () => releaseIdleStates(ctx)),
+    onDismiss: () => resumeAfterDialog(ctx),
   })
 
   ctx.AddDialog({
@@ -56,7 +56,7 @@ export default plugin.defineWindow((ctx) => {
     title: "Métricas",
     size: "large",
     render: (view, props) => renderMetrics(view, ctx, props.data?.sessionId),
-    onDismiss: () => task.delay(1, () => releaseIdleStates(ctx)),
+    onDismiss: () => resumeAfterDialog(ctx),
   })
 
   ctx.AddDialog({
@@ -64,7 +64,7 @@ export default plugin.defineWindow((ctx) => {
     title: "Triagem",
     size: "tall",
     render: (view, props) => renderTriage(view, ctx, props.data?.sessionId),
-    onDismiss: () => task.delay(1, () => releaseIdleStates(ctx)),
+    onDismiss: () => resumeAfterDialog(ctx),
   })
 
 })
