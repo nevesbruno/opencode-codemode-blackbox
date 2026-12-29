@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.7] - 2026-12-29
+
+### Changed
+- Metricas agora tem abas Resumo, Analise e Execucoes; Analise junta grafico de linha com media movel, distribuicoes clicaveis, composicao por fase e lista, com recorte conectado e escopo sessao inteira ou so o recorte.
+- Cards, sinais, faixas, fases e fatos das execucoes sao clicaveis e abrem analise, recorte ou dossie com a execucao destacada.
+- Detalhe, dossie e Triagem seguem o layout novo: faixa de fase, status, fatos clicaveis, paineis de script e saida com copiar, e acoes diretas.
+
 ## [0.8.6] - 2026-12-28
 
 ### Added
