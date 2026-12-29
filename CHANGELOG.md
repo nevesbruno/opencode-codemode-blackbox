@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.17] - 2026-12-29
+
+### Fixed
+- Texto da Triagem ganhou mais respiro: entrelinha 1.55 no corpo, espaco extra entre paragrafos e itens de lista, titulos com entrelinha e margem propria, e padding maior no corpo e nas respostas.
+
 ## [0.8.16] - 2026-12-29
 
 ### Fixed
