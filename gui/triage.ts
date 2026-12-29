@@ -149,6 +149,7 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
             text: suggestion,
             size: "small",
             variant: "outline",
+            disabled: st.triage.sending,
             onPress: view.Handler(() => {
               st.editor?.SetText(suggestion)
               sendChat(ctx, st)

@@ -355,7 +355,9 @@ export function sendChat(ctx: WindowContext, st: PanelState): void {
   const text = st.editor?.Text().trim() ?? ""
   const runId = st.triage.runId
   if (!text || st.triage.sending || !runId) return
-  const history: ChatMessage[] = [...st.triage.history, { role: "user", content: text }]
+  const previous = st.triage.history[st.triage.history.length - 1]
+  const retry = previous && previous.role === "user" && previous.content === text && Boolean(st.triage.error)
+  const history: ChatMessage[] = retry ? [...st.triage.history] : [...st.triage.history, { role: "user", content: text }]
   st.triage.history = history
   st.triage.result = null
   st.triage.error = null

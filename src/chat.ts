@@ -65,40 +65,80 @@ async function callDeepSeek(
 ): Promise<DeepSeekCall> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? TIMEOUT_MS)
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 300))
   try {
-    const response = await (options.fetchImpl ?? fetch)(options.endpoint ?? ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: options.model ?? MODEL,
-        messages,
-        temperature: 0.2,
-        max_tokens: maxTokens,
-        response_format: { type: json ? "json_object" : "text" },
-      }),
-      signal: controller.signal,
-    })
-    if (!response.ok) throw new ChatFailure(`DeepSeek respondeu ${response.status}.`)
-    const data = (await response.json()) as {
-      choices?: { message?: { content?: unknown } }[]
-      usage?: { prompt_tokens?: unknown; completion_tokens?: unknown }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await (options.fetchImpl ?? fetch)(options.endpoint ?? ENDPOINT, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: options.model ?? MODEL,
+            messages,
+            temperature: 0.2,
+            max_tokens: maxTokens,
+            response_format: { type: json ? "json_object" : "text" },
+          }),
+          signal: controller.signal,
+        })
+        if (!response.ok) {
+          const retryable = response.status === 429 || response.status >= 500
+          if (retryable && attempt === 0) {
+            await pause()
+            continue
+          }
+          throw new ChatFailure(`DeepSeek respondeu ${response.status}.`)
+        }
+        const data = (await response.json()) as {
+          error?: { message?: unknown }
+          choices?: {
+            finish_reason?: unknown
+            message?: { content?: unknown; reasoning_content?: unknown }
+          }[]
+          usage?: { prompt_tokens?: unknown; completion_tokens?: unknown }
+        }
+        if (data.error) {
+          const detail = typeof data.error.message === "string" && data.error.message.trim() ? `DeepSeek: ${data.error.message.trim().slice(0, 160)}` : "DeepSeek recusou a requisição."
+          if (attempt === 0) {
+            await pause()
+            continue
+          }
+          throw new ChatFailure(detail)
+        }
+        const message = data.choices?.[0]?.message
+        let content = message?.content
+        const reasoning = typeof message?.reasoning_content === "string" ? message.reasoning_content.trim() : ""
+        if ((typeof content !== "string" || !content.trim()) && reasoning) {
+          content = reasoning.slice(0, 4000)
+        }
+        if (typeof content !== "string" || !content.trim()) {
+          if (attempt === 0) {
+            await pause()
+            continue
+          }
+          throw new ChatFailure("DeepSeek sem resposta.")
+        }
+        return {
+          content,
+          usage: {
+            input: typeof data.usage?.prompt_tokens === "number" ? data.usage.prompt_tokens : 0,
+            output: typeof data.usage?.completion_tokens === "number" ? data.usage.completion_tokens : 0,
+          },
+        }
+      } catch (error) {
+        if (error instanceof ChatFailure) throw error
+        if (error instanceof Error && error.name === "AbortError") throw new ChatFailure("DeepSeek excedeu 30 s.")
+        if (attempt === 0) {
+          await pause()
+          continue
+        }
+        throw new ChatFailure("Falha ao falar com o DeepSeek.")
+      }
     }
-    const content = data.choices?.[0]?.message?.content
-    if (typeof content !== "string" || !content.trim()) throw new ChatFailure("DeepSeek sem resposta.")
-    return {
-      content,
-      usage: {
-        input: typeof data.usage?.prompt_tokens === "number" ? data.usage.prompt_tokens : 0,
-        output: typeof data.usage?.completion_tokens === "number" ? data.usage.completion_tokens : 0,
-      },
-    }
-  } catch (error) {
-    if (error instanceof ChatFailure) throw error
-    if (error instanceof Error && error.name === "AbortError") throw new ChatFailure("DeepSeek excedeu 30 s.")
-    throw new ChatFailure("Falha ao falar com o DeepSeek.")
+    throw new ChatFailure("DeepSeek sem resposta.")
   } finally {
     clearTimeout(timer)
   }
