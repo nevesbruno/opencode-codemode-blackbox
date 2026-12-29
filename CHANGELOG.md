@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.12] - 2026-12-29
+
+### Fixed
+- Trechos entre crases no texto da Triagem deixam de usar fonte monoespacada e seguem a mesma fonte do corpo, com peso medio e cor mais forte.
+
 ## [0.8.11] - 2026-12-29
 
 ### Fixed
