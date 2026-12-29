@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.9] - 2026-12-29
+
+### Fixed
+- Botoes de sugestao da Triagem agora preenchem e enviam a pergunta automaticamente.
+
 ## [0.8.8] - 2026-12-29
 
 ### Fixed
