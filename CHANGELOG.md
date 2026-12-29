@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.15] - 2026-12-29
+
+### Fixed
+- Trechos inline no markdown compacto nao recebem mais a propriedade mono, garantindo que identificadores como funcoes e nomes de arquivo usem a mesma fonte do corpo da Triagem.
+
 ## [0.8.14] - 2026-12-29
 
 ### Changed
