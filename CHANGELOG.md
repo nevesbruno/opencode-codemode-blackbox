@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.16] - 2026-12-29
+
+### Fixed
+- Chamada ao DeepSeek tenta de novo uma vez em resposta vazia, erro 429/5xx ou falha de rede, informa erro devolvido no corpo e usa reasoning_content quando o content vem vazio.
+- Reenviar a mesma pergunta apos erro reaproveita a mensagem do usuario em vez de duplicar; botoes de sugestao ficam desabilitados enquanto a resposta chega.
+
 ## [0.8.15] - 2026-12-29
 
 ### Fixed
