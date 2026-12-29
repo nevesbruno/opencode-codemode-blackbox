@@ -74,13 +74,13 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
 
     ui.col({ grow: 1, minH: 300, scrollY: true, pad: 12, gap: 10 }, [
       run ? factsStrip(view, st, ctx, run, true) : null,
-      ui.row({ gap: 8, align: "start" }, [
+      ui.row({ gap: 8, align: "start", w: "full" }, [
         ui.box({ w: 28, h: 28, radius: 14, fill: "surface-3", center: true, shrink: true }, [
           ui.icon("brain", { size: 14, color: "text-weak" }),
         ]),
-        ui.col({ gap: 4, grow: 1, minW: 0 }, [
+        ui.col({ gap: 4, grow: 1, minW: 0, w: "full" }, [
           ui.text("especialista", { size: 10, color: "text-faint", mono: true }),
-          ui.frame({ fill: "surface-1", radius: 8, px: 10, py: 8, border: "border-weak", borderWidth: 1 }, [
+          ui.frame({ fill: "surface-1", radius: 8, px: 10, py: 8, border: "border-weak", borderWidth: 1, w: "full" }, [
             ui.text(context, { size: TYPE.meta, color: "text-weak", wrap: true }),
           ]),
         ]),
@@ -88,18 +88,18 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
 
       ...st.triage.history.map((message, index) =>
         message.role === "user"
-          ? ui.row({ key: String(index), justify: "end" }, [
-              ui.box({ maxW: 360, px: 10, py: 8, radius: 8, fill: "surface-3" }, [
+          ? ui.row({ key: String(index), justify: "end", w: "full" }, [
+              ui.box({ maxW: 340, px: 10, py: 8, radius: 8, fill: "surface-3" }, [
                 ui.text(message.content, { size: TYPE.meta, wrap: true }),
               ]),
             ])
-          : ui.row({ key: String(index), gap: 8, align: "start" }, [
+          : ui.row({ key: String(index), gap: 8, align: "start", w: "full" }, [
               ui.box({ w: 28, h: 28, radius: 14, fill: "surface-3", center: true, shrink: true }, [
                 ui.icon("brain", { size: 14, color: "text-weak" }),
               ]),
-              ui.col({ gap: 2, grow: 1, minW: 0 }, [
+              ui.col({ gap: 2, grow: 1, minW: 0, w: "full" }, [
                 ui.text("especialista", { size: 10, color: "text-faint", mono: true }),
-                md(view, message.content, { size: TYPE.meta }),
+                md(view, message.content, { size: TYPE.meta, compact: true }),
               ]),
             ]),
       ),

@@ -71,7 +71,7 @@ function schedule(ctx: WindowContext, st: PanelState): void {
   st.pending?.cancel()
   st.pending = task.delay(1, () => {
     st.pending = null
-    load(ctx, st)
+    if (!ctx.GetService("Dialog").AnyOpen()) load(ctx, st)
   })
 }
 
@@ -148,7 +148,7 @@ export function startPolling(ctx: WindowContext, st: PanelState): void {
   st.poll?.cancel()
   const tick = () => {
     st.poll = task.delay(2, () => {
-      if (!st.paused) load(ctx, st)
+      if (!st.paused && !ctx.GetService("Dialog").AnyOpen()) load(ctx, st)
       tick()
     })
   }

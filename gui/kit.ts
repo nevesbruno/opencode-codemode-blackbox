@@ -74,7 +74,7 @@ function richItems(tokens: InlineToken[]): UiRichItem[] {
 export function md(
   view: View,
   source: string,
-  opts: { size?: number; onLink?: (href: string) => void } = {},
+  opts: { size?: number; compact?: boolean; onLink?: (href: string) => void } = {},
 ): UiNode {
   const size = opts.size ?? TYPE.body
   const onLink = opts.onLink
@@ -89,32 +89,35 @@ export function md(
       switch (block.type) {
         case "heading":
           return ui.text(block.text, {
-            size: block.level <= 2 ? TYPE.title : size + 1,
+            size: opts.compact ? size + 1 : block.level <= 2 ? TYPE.title : size + 1,
             weight: "semibold",
             wrap: true,
+            w: "full",
+            minW: 0,
           })
         case "paragraph":
-          return ui.rich(richItems(parseInline(block.text)), { size, wrap: true, onLink })
+          return ui.rich(richItems(parseInline(block.text)), { size, wrap: true, grow: 1, minW: 0, w: "full", onLink })
         case "quote":
-          return ui.row({ gap: 6, align: "stretch" }, [
+          return ui.row({ gap: 6, align: "stretch", w: "full" }, [
             ui.box({ w: 2, fill: "border-weak" }),
-            ui.rich(richItems(parseInline(block.text)), { size, color: "text-weak", wrap: true }),
-          ])
+            ui.rich(richItems(parseInline(block.text)), { size, color: "text-weak", wrap: true, grow: 1, minW: 0 }),
+          ]) 
         case "rule":
           return ui.divider()
         case "code":
           return ui.code({ content: block.code, language: block.language || "texto", wrap: true })
         case "list":
           return ui.col(
-            { gap: 3 },
+            { gap: 3, w: "full" },
             block.items.map((item, index) =>
-              ui.row({ gap: 6, align: "start" }, [
+              ui.row({ gap: 6, align: "start", w: "full" }, [
                 ui.text(block.ordered ? `${index + 1}.` : "\u2022", {
                   size,
                   color: "text-faint",
                   mono: block.ordered,
+                  shrink: true,
                 }),
-                ui.rich(richItems(parseInline(item)), { size, wrap: true, onLink }),
+                ui.rich(richItems(parseInline(item)), { size, wrap: true, grow: 1, minW: 0, onLink }),
               ]),
             ),
           )
