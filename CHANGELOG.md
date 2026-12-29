@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.8] - 2026-12-29
+
+### Fixed
+- Triagem, Metricas e Detalhe agora tem altura minima no corpo rolavel, evitando janela esmagada e fatos cortados em telas baixas.
+- Fatos da Triagem ficam compactos para caber em uma linha na largura da modal.
+
 ## [0.8.7] - 2026-12-29
 
 ### Changed
