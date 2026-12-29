@@ -149,7 +149,7 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
             variant: "outline",
             onPress: view.Handler(() => {
               st.editor?.SetText(suggestion)
-              st.editor?.Focus()
+              sendChat(ctx, st)
             }),
           }),
         ),
