@@ -65,7 +65,7 @@ function richItems(tokens: InlineToken[], compact = false): UiRichItem[] {
     text: token.text,
     bold: token.bold,
     italic: token.italic,
-    mono: compact ? false : token.code,
+    ...(compact ? {} : { mono: token.code }),
     weight: compact && token.code ? ("medium" as const) : undefined,
     color: compact && token.code ? ("text-strong" as const) : undefined,
     underline: token.href ? true : undefined,
