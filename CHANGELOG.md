@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.19] - 2026-12-30
+
+### Fixed
+- Ponto em foco do grafico permanece selecionado ao tirar o ponteiro, mantendo o inspetor e o botao de abrir execucao clicaveis.
+
 ## [0.8.18] - 2026-12-30
 
 ### Fixed
