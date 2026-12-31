@@ -27,7 +27,7 @@ const totals: DossierInput["totals"] = {
 
 function dossierInput(): DossierInput {
   return {
-    session: { id: "ses_test", title: "Sessão de teste", agent: "build" },
+    session: { id: "ses_test", title: "Test session", agent: "build" },
     run: {
       id: "run_test",
       created: 1_700_000_000_000,
@@ -38,8 +38,8 @@ function dossierInput(): DossierInput {
       bytesOut: 1234,
       ms: 880,
       status: "completed",
-      script: `const a = 1\n${"x".repeat(5000)}\nTAIL_QUE_NAO_DEVE_APARECER`,
-      output: `saída\n${"y".repeat(3000)}\nTAIL_SAIDA`,
+      script: `const a = 1\n${"x".repeat(5000)}\nTAIL_THAT_MUST_NOT_APPEAR`,
+      output: `output\n${"y".repeat(3000)}\nTAIL_OUTPUT`,
       tools: [
         { name: "read", count: 2 },
         { name: "edit", count: 1 },
@@ -49,80 +49,80 @@ function dossierInput(): DossierInput {
   }
 }
 
-describe("dossiê", () => {
-  test("corta script em 4 KB e saída em 2 KB com marcador", () => {
+describe("dossier", () => {
+  test("cuts script at 4 KB and output at 2 KB with marker", () => {
     const dossier = buildDossier(dossierInput())
-    expect(dossier).toContain("[... cortado ...]")
-    expect(dossier).not.toContain("TAIL_QUE_NAO_DEVE_APARECER")
-    expect(dossier).not.toContain("TAIL_SAIDA")
+    expect(dossier).toContain("[... cut ...]")
+    expect(dossier).not.toContain("TAIL_THAT_MUST_NOT_APPEAR")
+    expect(dossier).not.toContain("TAIL_OUTPUT")
     expect(dossier).toContain("read (2)")
-    expect(dossier).toContain("faixa da execução: 4 a 10")
-    expect(dossier).toContain("taxa de 1 chamada: 20%")
+    expect(dossier).toContain("run range: 4 to 10")
+    expect(dossier).toContain("single-call rate: 20%")
     expect(truncateWithMarker("abcdef", 6)).toBe("abcdef")
     const cut = truncateWithMarker("abcdefghijklmnopqrstuvwxyz", 20)
     expect(cut.length).toBeLessThanOrEqual(20)
-    expect(cut).toContain("[... cortado ...]")
+    expect(cut).toContain("[... cut ...]")
   })
 })
 
-describe("histórico", () => {
-  test("acima de 12 resume as antigas e mantém 8 recentes", async () => {
+describe("history", () => {
+  test("above 12 summarizes older ones and keeps 8 recent", async () => {
     const messages: ChatMessage[] = Array.from({ length: 13 }, (_, index) => ({
       role: index % 2 === 0 ? "user" : "assistant",
-      content: `mensagem ${index + 1}`,
+      content: `message ${index + 1}`,
     }))
     let older: readonly ChatMessage[] = []
-    const result = await prepareHistory(messages, "resumo antigo", async (messages) => {
+    const result = await prepareHistory(messages, "old summary", async (messages) => {
       older = messages
-      return "resumo novo"
+      return "new summary"
     })
     expect(older).toHaveLength(5)
-    expect(older[0]?.content).toBe("mensagem 1")
+    expect(older[0]?.content).toBe("message 1")
     expect(result.recent).toHaveLength(8)
-    expect(result.recent[0]?.content).toBe("mensagem 6")
-    expect(result.summary).toBe("resumo novo")
+    expect(result.recent[0]?.content).toBe("message 6")
+    expect(result.summary).toBe("new summary")
   })
 
-  test("até 12 mantém a conversa e não chama o resumidor", async () => {
-    const messages: ChatMessage[] = [{ role: "user", content: "oi" }]
+  test("up to 12 keeps the conversation and does not call the summarizer", async () => {
+    const messages: ChatMessage[] = [{ role: "user", content: "hi" }]
     let called = false
-    const result = await prepareHistory(messages, "anterior", async () => {
+    const result = await prepareHistory(messages, "previous", async () => {
       called = true
-      return "novo"
+      return "new"
     })
     expect(called).toBe(false)
     expect(result.recent).toEqual(messages)
-    expect(result.summary).toBe("anterior")
+    expect(result.summary).toBe("previous")
   })
 })
 
-describe("resposta", () => {
-  test("JSON inválido cai em dúvida sem issue", () => {
-    const parsed = parseChatResponse("resposta livre", { input: 10, output: 4 })
-    expect(parsed.reply).toBe("resposta livre")
+describe("response", () => {
+  test("invalid JSON falls back to question without issue", () => {
+    const parsed = parseChatResponse("free answer", { input: 10, output: 4 })
+    expect(parsed.reply).toBe("free answer")
     expect(parsed.kind).toBe("duvida")
     expect(parsed.issue).toBeNull()
     expect(parsed.usage).toEqual({ input: 10, output: 4 })
   })
 
-  test("JSON válido preserva pedido e issue", () => {
+  test("valid JSON preserves request and issue", () => {
     const parsed = parseChatResponse(
       JSON.stringify({
-        reply: "pedido claro",
+        reply: "clear request",
         kind: "pedido",
-        issue: { title: "Título", body: "Corpo", label: "bug" },
+        issue: { title: "Title", body: "Body", label: "bug" },
       }),
     )
     expect(parsed.kind).toBe("pedido")
     expect(parsed.issue?.label).toBe("bug")
   })
 
-  test("label inválida descarta a issue", () => {
+  test("invalid label discards the issue", () => {
     const parsed = parseChatResponse(
       JSON.stringify({
-        reply: "pedido",
+        reply: "request",
         kind: "pedido",
-        issue: { title: "Título", body: "Corpo", label: "outra" },
+        issue: { title: "Title", body: "Body", label: "other" },
       }),
     )
     expect(parsed.kind).toBe("pedido")
@@ -131,23 +131,23 @@ describe("resposta", () => {
 })
 
 describe("issue", () => {
-  test("URL cabe em 7 KB e marca o corte", () => {
+  test("URL fits in 7 KB and marks the cut", () => {
     const url = buildIssueUrl({
-      title: "Título longo da issue",
+      title: "Long issue title",
       body: "x".repeat(20_000),
       label: "feature",
     })
     expect(url.length).toBeLessThanOrEqual(7000)
     const body = new URL(url).searchParams.get("body") ?? ""
-    expect(body).toContain("[... cortado ...]")
+    expect(body).toContain("[... cut ...]")
     expect(new URL(url).searchParams.get("labels")).toBe("feature,triagem")
   })
 })
 
-describe("sugestões", () => {
-  test("deriva da execução", () => {
-    expect(suggestionsForRun({ calls: 4, trunc: false })[0]).toBe("por que 4 chamadas?")
-    expect(suggestionsForRun({ calls: 1, trunc: true })[0]).toBe("por que só 1 chamada?")
-    expect(suggestionsForRun({ calls: 1, trunc: true })[1]).toContain("truncado")
+describe("suggestions", () => {
+  test("derives from the run", () => {
+    expect(suggestionsForRun({ calls: 4, trunc: false })[0]).toBe("why 4 calls?")
+    expect(suggestionsForRun({ calls: 1, trunc: true })[0]).toBe("why only 1 call?")
+    expect(suggestionsForRun({ calls: 1, trunc: true })[1]).toContain("truncated")
   })
 })

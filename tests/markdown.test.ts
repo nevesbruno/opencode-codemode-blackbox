@@ -2,20 +2,20 @@ import { describe, expect, test } from "bun:test"
 import { renderMarkdown } from "../gui/lib/markdown"
 
 describe("renderMarkdown", () => {
-  test("renderiza títulos de seção e subtítulo", () => {
-    const html = renderMarkdown("## O que aconteceu\n\n### Detalhe")
-    expect(html).toContain("<h3>O que aconteceu</h3>")
-    expect(html).toContain("<h4>Detalhe</h4>")
+  test("renders section heading and subheading", () => {
+    const html = renderMarkdown("## What happened\n\n### Detail")
+    expect(html).toContain("<h3>What happened</h3>")
+    expect(html).toContain("<h4>Detail</h4>")
   })
 
-  test("renderiza negrito, itálico e código inline", () => {
-    const html = renderMarkdown("**forte** e *leve* com `run.calls` no texto")
-    expect(html).toContain("<strong>forte</strong>")
-    expect(html).toContain("<em>leve</em>")
+  test("renders bold, italic and inline code", () => {
+    const html = renderMarkdown("**strong** and *light* with `run.calls` in the text")
+    expect(html).toContain("<strong>strong</strong>")
+    expect(html).toContain("<em>light</em>")
     expect(html).toContain("<code>run.calls</code>")
   })
 
-  test("renderiza bloco com cerca, linguagem e botão copiar", () => {
+  test("renders fenced block, language and copy button", () => {
     const html = renderMarkdown('```ts\nconst a = 1 < 2\n```')
     expect(html).toContain('class="bb-adv-md-code"')
     expect(html).toContain("<span>ts</span>")
@@ -23,24 +23,24 @@ describe("renderMarkdown", () => {
     expect(html).toContain("const a = 1 &lt; 2")
   })
 
-  test("renderiza listas ordenadas e não ordenadas", () => {
-    const html = renderMarkdown("- um\n- dois\n\n1. primeiro\n2. segundo")
-    expect(html).toContain("<ul><li>um</li><li>dois</li></ul>")
-    expect(html).toContain("<ol><li>primeiro</li><li>segundo</li></ol>")
+  test("renders ordered and unordered lists", () => {
+    const html = renderMarkdown("- one\n- two\n\n1. first\n2. second")
+    expect(html).toContain("<ul><li>one</li><li>two</li></ul>")
+    expect(html).toContain("<ol><li>first</li><li>second</li></ol>")
   })
 
-  test("renderiza citação", () => {
-    const html = renderMarkdown("> fato do dossiê")
-    expect(html).toContain("<blockquote>fato do dossiê</blockquote>")
+  test("renders quote", () => {
+    const html = renderMarkdown("> dossier fact")
+    expect(html).toContain("<blockquote>dossier fact</blockquote>")
   })
 
-  test("renderiza link externo", () => {
-    const html = renderMarkdown("[abrir](https://example.com/a?b=1)")
+  test("renders external link", () => {
+    const html = renderMarkdown("[open](https://example.com/a?b=1)")
     expect(html).toContain('href="https://example.com/a?b=1"')
     expect(html).toContain('data-external="true"')
   })
 
-  test("escapa HTML injetado antes de formatar", () => {
+  test("escapes injected HTML before formatting", () => {
     const html = renderMarkdown('<img src=x onerror="alert(1)"> <script>alert(2)</script>')
     expect(html).not.toContain("<img")
     expect(html).not.toContain("<script")
@@ -48,26 +48,26 @@ describe("renderMarkdown", () => {
     expect(html).toContain("&lt;script&gt;")
   })
 
-  test("mantém texto longo sem formatação num parágrafo", () => {
-    const text = "palavra ".repeat(160).trim()
+  test("keeps long unformatted text in one paragraph", () => {
+    const text = "word ".repeat(160).trim()
     const html = renderMarkdown(text)
     expect(html.startsWith("<p>")).toBe(true)
     expect(html.endsWith("</p>")).toBe(true)
     expect(html).not.toContain("<h3>")
   })
 
-  test("renderiza resposta de 900 caracteres com três seções", () => {
+  test("renders a 900-character response with three sections", () => {
     const reply = [
-      "## O que aconteceu",
-      "A execução fez 10 chamadas em sequência. O script repetiu o mesmo shell seis vezes. Nenhuma leitura foi agrupada.",
-      "## O que custou",
-      "Cada chamada refez a descoberta do ambiente. O fan-out ficou de fora e o gate só apareceu no fim.",
-      "## O que faria diferente",
-      "- Agrupar as leituras independentes num único fan-out.",
-      "- Rodar o gate uma vez, no fim, com a saída truncada.",
-      "- Editar e verificar no mesmo execute.",
-      "O dossiê mostra shell (6), write (2), Bun (1) e fetch (1). O campo `paralelo` indica que o custo veio da repetição, não do número de ferramentas.",
-      "A correção é estrutural: menos idas e voltas, mais trabalho por script. ".repeat(5),
+      "## What happened",
+      "The run made 10 calls in sequence. The script repeated the same shell six times. No read was grouped.",
+      "## What it cost",
+      "Each call redid environment discovery. Fan-out was left out and the gate only appeared at the end.",
+      "## What I would do differently",
+      "- Group independent reads into a single fan-out.",
+      "- Run the gate once, at the end, with truncated output.",
+      "- Edit and verify in the same execute.",
+      "The dossier shows shell (6), write (2), Bun (1) and fetch (1). The `parallel` field indicates that the cost came from repetition, not from the number of tools.",
+      "The fix is structural: fewer round trips, more work per script now. ".repeat(5),
     ].join("\n\n")
     expect(reply.length).toBeGreaterThan(900)
     const html = renderMarkdown(reply)

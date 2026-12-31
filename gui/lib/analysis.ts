@@ -16,35 +16,35 @@ export interface AnalysisFilter {
 export type StatusId = "error" | "loop" | "trunc" | "parallel" | "gate" | "completed"
 
 export const CALL_BUCKET_LABELS: Record<string, string> = {
-  one: "1 chamada",
-  twoThree: "2 a 3 chamadas",
-  fourTen: "4 a 10 chamadas",
-  elevenPlus: "11 ou mais chamadas",
+  one: "1 call",
+  twoThree: "2 to 3 calls",
+  fourTen: "4 to 10 calls",
+  elevenPlus: "11 or more calls",
 }
 
 export const OUTPUT_BUCKET_LABELS: Record<string, string> = {
-  underOne: "saída até 1 KB",
-  oneToFour: "saída de 1 a 4 KB",
-  fourToEight: "saída de 4 a 8 KB",
-  eightPlus: "saída de 8 KB ou mais",
+  underOne: "output up to 1 KB",
+  oneToFour: "output from 1 to 4 KB",
+  fourToEight: "output from 4 to 8 KB",
+  eightPlus: "output of 8 KB or more",
 }
 
 export const STATUS_LABELS: Record<StatusId, string> = {
-  error: "erro",
+  error: "error",
   loop: "loop",
-  trunc: "truncada",
-  parallel: "paralela",
+  trunc: "truncated",
+  parallel: "parallel",
   gate: "gate ok",
-  completed: "concluída",
+  completed: "completed",
 }
 
 export const STATUS_PLURAL: Record<string, string> = {
-  error: "erros",
+  error: "errors",
   loop: "loops",
-  trunc: "truncadas",
-  parallel: "paralelas",
+  trunc: "truncated",
+  parallel: "parallel",
   gate: "gates ok",
-  completed: "concluídas",
+  completed: "completed",
 }
 
 export function inCallBucket(calls: number, id: string): boolean {
@@ -98,11 +98,11 @@ export function filterRuns(runs: readonly Run[], filter: AnalysisFilter | null, 
 }
 
 export function filterLabel(filter: AnalysisFilter): string {
-  if (filter.kind === "calls") return CALL_BUCKET_LABELS[filter.id] ?? "recorte de chamadas"
-  if (filter.kind === "output") return OUTPUT_BUCKET_LABELS[filter.id] ?? "recorte de saída"
-  if (filter.kind === "phase") return `fase ${PHASE_LABEL[filter.id as RunPhase] ?? filter.id}`
+  if (filter.kind === "calls") return CALL_BUCKET_LABELS[filter.id] ?? "calls slice"
+  if (filter.kind === "output") return OUTPUT_BUCKET_LABELS[filter.id] ?? "output slice"
+  if (filter.kind === "phase") return `phase ${PHASE_LABEL[filter.id as RunPhase] ?? filter.id}`
   if (filter.kind === "status") return STATUS_PLURAL[filter.id] ?? filter.id
-  return "recorte"
+  return "slice"
 }
 
 export function metricValue(run: Pick<Run, "calls" | "ms" | "bytesOut">, metric: AnalysisMetric): number {
@@ -112,15 +112,15 @@ export function metricValue(run: Pick<Run, "calls" | "ms" | "bytesOut">, metric:
 }
 
 export function metricLabel(metric: AnalysisMetric): string {
-  if (metric === "ms") return "Duração"
-  if (metric === "bytesOut") return "Saída"
-  return "Chamadas"
+  if (metric === "ms") return "Duration"
+  if (metric === "bytesOut") return "Output"
+  return "Calls"
 }
 
 export function metricText(run: Pick<Run, "calls" | "ms" | "bytesOut">, metric: AnalysisMetric): string {
   if (metric === "ms") return formatMs(run.ms)
   if (metric === "bytesOut") return formatBytes(run.bytesOut)
-  return `${run.calls} ${run.calls === 1 ? "chamada" : "chamadas"}`
+  return `${run.calls} ${run.calls === 1 ? "call" : "calls"}`
 }
 
 export interface AnalysisStats {
@@ -193,12 +193,12 @@ export interface StatusChip {
 }
 
 const CHIP_DEFS: { id: StatusChip["id"]; label: string }[] = [
-  { id: "all", label: "todas" },
-  { id: "error", label: "erros" },
+  { id: "all", label: "all" },
+  { id: "error", label: "errors" },
   { id: "loop", label: "loops" },
-  { id: "trunc", label: "truncadas" },
+  { id: "trunc", label: "truncated" },
   { id: "gate", label: "gate ok" },
-  { id: "parallel", label: "paralelas" },
+  { id: "parallel", label: "parallel" },
 ]
 
 export function matchesChip(run: Run, id: StatusChip["id"]): boolean {

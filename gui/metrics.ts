@@ -42,15 +42,15 @@ import {
 import { factsStrip, openDetail, runPanes } from "./detail"
 
 const SECTIONS: { id: MetricsSection; label: string }[] = [
-  { id: "summary", label: "Resumo" },
-  { id: "analysis", label: "Análise" },
-  { id: "runs", label: "Execuções" },
+  { id: "summary", label: "Summary" },
+  { id: "analysis", label: "Analysis" },
+  { id: "runs", label: "Runs" },
 ]
 
 const METRICS: { id: ChartMetric; label: string }[] = [
-  { id: "calls", label: "Chamadas" },
-  { id: "ms", label: "Duração" },
-  { id: "bytesOut", label: "Saída" },
+  { id: "calls", label: "Calls" },
+  { id: "ms", label: "Duration" },
+  { id: "bytesOut", label: "Output" },
 ]
 
 const PHASE_LEGEND: RunPhase[] = ["discover", "edit", "verify", "error"]
@@ -70,7 +70,7 @@ function formatAverage(value: number): string {
 export function renderMetrics(view: View, ctx: WindowContext, sessionId?: string): UiNode | null {
   if (!sessionId) {
     return ui.col({ w: "full", h: "full", center: true, fill: "bg-base" }, [
-      ui.text("sem sessão para medir", { size: TYPE.meta, color: "text-weak" }),
+      ui.text("no session to measure", { size: TYPE.meta, color: "text-weak" }),
     ])
   }
   const st = stateFor(ctx, sessionId)
@@ -87,20 +87,20 @@ function build(view: View, ctx: WindowContext, st: PanelState): UiNode {
         ui.box({ w: 3, h: 38, radius: 2, fill: "accent" }),
         ui.col({ gap: 3, grow: 1, minW: 0 }, [
           ui.row({ align: "center", gap: 6 }, [
-            ui.text("MÉTRICAS", { size: 10, weight: "semibold", mono: true, tracking: 2, color: "text-faint" }),
+            ui.text("METRICS", { size: 10, weight: "semibold", mono: true, tracking: 2, color: "text-faint" }),
           ]),
           ui.row({ align: "center", gap: 8, wrap: true }, [
-            ui.text(actionLabel(data?.session.title ?? "") || "sessão", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }),
+            ui.text(actionLabel(data?.session.title ?? "") || "session", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }),
             totals
               ? ui.text(
-                  `· ${compactCount(totals.execs)} execuções · ${formatMs(totals.ms)} · ${compactCount(totals.calls)} chamadas`,
+                  `· ${compactCount(totals.execs)} runs · ${formatMs(totals.ms)} · ${compactCount(totals.calls)} calls`,
                   { size: TYPE.label, color: "text-weak", mono: true, truncate: true },
                 )
               : null,
           ]),
         ]),
         ui.button({
-          text: "Fechar",
+          text: "Close",
           icon: "close",
           variant: "neutral",
           size: "small",
@@ -109,7 +109,7 @@ function build(view: View, ctx: WindowContext, st: PanelState): UiNode {
       ]),
     ]),
     !data
-      ? ui.col({ grow: 1, center: true }, [ui.text("aguardando dados da sessão", { size: TYPE.meta, color: "text-weak" })])
+      ? ui.col({ grow: 1, center: true }, [ui.text("waiting for session data", { size: TYPE.meta, color: "text-weak" })])
       : st.metricRun
         ? ui.col({ grow: 1, minH: 300, scrollY: true, pad: 14, gap: 12 }, [dossier(view, ctx, st, data, ordered)])
         : ui.col({ grow: 1, minH: 0 }, [
@@ -177,55 +177,55 @@ function summarySection(view: View, st: PanelState, data: InspectResult, ordered
   const singleShare = totals.execs > 0 ? (totals.single / totals.execs) * 100 : 0
   const order = ordered.map((run) => run.id)
   const cards: UiNode[] = [
-    statCard(view, "execuções", compactCount(totals.execs), `${compactCount(totals.single)} em chamada única · ${formatPercent(singleShare)}`, () => setMetricsSection(st, "runs")),
-    statCard(view, "chamadas", compactCount(totals.calls), `média ${formatAverage(stats.avgCalls)} por execução`, () => showAnalysis(st, { metric: "calls" })),
-    statCard(view, "erros", compactCount(totals.errors), `${compactCount(totals.loops)} loops · ${compactCount(totals.truncs)} truncadas`, () => showAnalysis(st, { filter: { kind: "status", id: "error" } }), {
+    statCard(view, "runs", compactCount(totals.execs), `${compactCount(totals.single)} in single call · ${formatPercent(singleShare)}`, () => setMetricsSection(st, "runs")),
+    statCard(view, "calls", compactCount(totals.calls), `average ${formatAverage(stats.avgCalls)} per run`, () => showAnalysis(st, { metric: "calls" })),
+    statCard(view, "errors", compactCount(totals.errors), `${compactCount(totals.loops)} loops · ${compactCount(totals.truncs)} truncated`, () => showAnalysis(st, { filter: { kind: "status", id: "error" } }), {
       color: totals.errors > 0 ? "status-danger" : undefined,
     }),
-    statCard(view, "duração", formatMs(totals.ms), stats.slowest ? `pico ${formatMs(stats.slowest.ms)} em ${actionLabel(stats.slowest.label)}` : "sem execuções", () =>
+    statCard(view, "duration", formatMs(totals.ms), stats.slowest ? `peak ${formatMs(stats.slowest.ms)} in ${actionLabel(stats.slowest.label)}` : "no runs", () =>
       showAnalysis(st, { metric: "ms" }),
     ),
-    statCard(view, "saída", formatBytes(totals.bytesOut), stats.biggest ? `maior ${formatBytes(stats.biggest.bytesOut)} em ${actionLabel(stats.biggest.label)}` : "sem execuções", () =>
+    statCard(view, "output", formatBytes(totals.bytesOut), stats.biggest ? `largest ${formatBytes(stats.biggest.bytesOut)} in ${actionLabel(stats.biggest.label)}` : "no runs", () =>
       showAnalysis(st, { metric: "bytesOut" }),
     ),
-    statCard(view, "paralelas", compactCount(totals.parallel), "execuções com Promise.all", () => showAnalysis(st, { filter: { kind: "status", id: "parallel" } })),
-    statCard(view, "gates", compactCount(totals.gates), "verificações completas aprovadas", () => showAnalysis(st, { filter: { kind: "status", id: "gate" } })),
+    statCard(view, "parallel", compactCount(totals.parallel), "runs with Promise.all", () => showAnalysis(st, { filter: { kind: "status", id: "parallel" } })),
+    statCard(view, "gates", compactCount(totals.gates), "complete checks passed", () => showAnalysis(st, { filter: { kind: "status", id: "gate" } })),
   ]
   const signals: { color: Color; title: string; sub: string; onPress: () => void; go: string }[] = []
   if (stats.peakCalls) {
     signals.push({
       color: phaseColor("edit", view.dark),
-      title: `${stats.peakCalls.calls} chamadas em ${actionLabel(stats.peakCalls.label)}`,
-      sub: `maior contagem da sessão · ${formatClock(stats.peakCalls.created)}`,
+      title: `${stats.peakCalls.calls} calls in ${actionLabel(stats.peakCalls.label)}`,
+      sub: `highest count in session · ${formatClock(stats.peakCalls.created)}`,
       onPress: () => openMetricRun(st, stats.peakCalls!.id, "chart", order),
-      go: "abrir ›",
+      go: "open ›",
     })
   }
   if (stats.slowest) {
     signals.push({
       color: phaseColor("verify", view.dark),
-      title: `${formatMs(stats.slowest.ms)} em ${actionLabel(stats.slowest.label)}`,
-      sub: `execução mais lenta · ${formatBytes(stats.slowest.bytesOut)} de saída`,
+      title: `${formatMs(stats.slowest.ms)} in ${actionLabel(stats.slowest.label)}`,
+      sub: `slowest run · ${formatBytes(stats.slowest.bytesOut)} of output`,
       onPress: () => openMetricRun(st, stats.slowest!.id, "chart", order),
-      go: "abrir ›",
+      go: "open ›",
     })
   }
   if (stats.biggest) {
     signals.push({
       color: phaseColor("discover", view.dark),
-      title: `${formatBytes(stats.biggest.bytesOut)} de saída em ${actionLabel(stats.biggest.label)}`,
-      sub: `maior volume de saída · ${formatClock(stats.biggest.created)}`,
+      title: `${formatBytes(stats.biggest.bytesOut)} of output in ${actionLabel(stats.biggest.label)}`,
+      sub: `largest output volume · ${formatClock(stats.biggest.created)}`,
       onPress: () => openMetricRun(st, stats.biggest!.id, "chart", order),
-      go: "abrir ›",
+      go: "open ›",
     })
   }
   if (totals.errors > 0) {
     signals.push({
       color: "status-danger",
-      title: `${compactCount(totals.errors)} erros na sessão`,
-      sub: "filtrar no gráfico e na lista",
+      title: `${compactCount(totals.errors)} errors in session`,
+      sub: "filter in chart and list",
       onPress: () => showAnalysis(st, { filter: { kind: "status", id: "error" } }),
-      go: "filtrar ›",
+      go: "filter ›",
     })
   }
   return ui.col({ gap: 12 }, [
@@ -233,7 +233,7 @@ function summarySection(view: View, st: PanelState, data: InspectResult, ordered
     signals.length > 0
       ? ui.col({ gap: 8, pad: 12, fill: "surface-2", border: "border-weak", borderWidth: 1, radius: 10 }, [
           ui.row({ align: "center", gap: 6 }, [
-            ui.text("PONTOS DE INVESTIGAÇÃO", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
+            ui.text("INVESTIGATION POINTS", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
           ]),
           ui.col(
             { gap: 6 },
@@ -321,11 +321,11 @@ function phasePanel(view: View, st: PanelState, list: Run[]): UiNode {
   const activePhase = st.metricFilter?.kind === "phase" ? st.metricFilter.id : null
   return ui.col({ gap: 8, pad: 12, fill: "surface-2", border: "border-weak", borderWidth: 1, radius: 10 }, [
     ui.row({ align: "center", gap: 6 }, [
-      ui.text("COMPOSIÇÃO POR FASE NO RECORTE", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
-      ui.text(`${list.length} ${list.length === 1 ? "execução" : "execuções"}`, { size: 10, mono: true, color: "text-faint" }),
+      ui.text("PHASE COMPOSITION IN SLICE", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
+      ui.text(`${list.length} ${list.length === 1 ? "run" : "runs"}`, { size: 10, mono: true, color: "text-faint" }),
     ]),
     counts.length === 0
-      ? ui.text("nenhuma execução neste recorte", { size: TYPE.meta, color: "text-faint" })
+      ? ui.text("no runs in this slice", { size: TYPE.meta, color: "text-faint" })
       : ui.row({ w: "full", h: 8, radius: 4, gap: 2, fill: "surface-3" }, counts.map((item) => ui.box({ key: item.phase, grow: item.count, h: 8, radius: 2, fill: phaseColor(item.phase, view.dark) }))),
     ui.row(
       { gap: 5, wrap: true },
@@ -388,12 +388,12 @@ function runRow(
       ui.box({ w: 3, h: 26, radius: 1, fill: phaseColor(phase, view.dark), shrink: true }),
       ui.col({ gap: 2, grow: 1, minW: 0 }, [
         ui.row({ align: "center", gap: 6 }, [
-          ui.text(actionLabel(run.label) || "execução", { size: TYPE.meta, weight: "medium", grow: 1, truncate: true }),
+          ui.text(actionLabel(run.label) || "run", { size: TYPE.meta, weight: "medium", grow: 1, truncate: true }),
           pill(statusLabel(run), { color: toneColor(tone) }),
           ui.text(formatClock(run.created), { size: 10, mono: true, color: "text-faint" }),
         ]),
         ui.row({ align: "center", gap: 5, wrap: true }, [
-          ui.text(`${run.calls} ${run.calls === 1 ? "chamada" : "chamadas"}`, { size: 10, mono: true, color: "text-weak" }),
+          ui.text(`${run.calls} ${run.calls === 1 ? "call" : "calls"}`, { size: 10, mono: true, color: "text-weak" }),
           ui.text("·", { size: 10, color: "text-faint" }),
           ui.text(formatMs(run.ms), { size: 10, mono: true, color: "text-weak" }),
           ui.text("·", { size: 10, color: "text-faint" }),
@@ -401,7 +401,7 @@ function runRow(
           error ? ui.text(`· ${error}`, { size: 10, mono: true, color: "status-danger", truncate: true }) : null,
         ]),
       ]),
-      ui.text("abrir ›", { size: 10, mono: true, color: "text-faint" }),
+      ui.text("open ›", { size: 10, mono: true, color: "text-faint" }),
     ],
   )
 }
@@ -410,7 +410,7 @@ function inspector(view: View, ctx: WindowContext, st: PanelState, scoped: Run[]
   const index = st.hoverPoint
   const run = index !== null && index >= 0 && index < scoped.length ? scoped[index] : undefined
   if (!run) {
-    return ui.text("passe o ponteiro num ponto do gráfico", { size: 10, mono: true, color: "text-faint", px: 2 })
+    return ui.text("hover a point on the chart", { size: 10, mono: true, color: "text-faint", px: 2 })
   }
   const phase = runPhase(run)
   const meta = `${formatClock(run.created)} · ${metricText(run, st.chartMetric)} · ${formatMs(run.ms)} · ${formatBytes(run.bytesOut)} · ${PHASE_LABEL[phase]} · ${statusLabel(run)}`
@@ -418,11 +418,11 @@ function inspector(view: View, ctx: WindowContext, st: PanelState, scoped: Run[]
     ui.row({ gap: 8, align: "center", wrap: true }, [
       ui.box({ w: 8, h: 8, radius: 4, fill: phaseColor(phase, view.dark), shrink: true }),
       ui.col({ gap: 1, grow: 1, minW: 120 }, [
-        ui.text(`#${index! + 1} · ${actionLabel(run.label) || "execução"}`, { size: TYPE.meta, weight: "medium", truncate: true }),
+        ui.text(`#${index! + 1} · ${actionLabel(run.label) || "run"}`, { size: TYPE.meta, weight: "medium", truncate: true }),
         ui.text(meta, { size: 10, mono: true, color: "text-weak", truncate: true }),
       ]),
-      button(view, "Abrir execução", () => openMetricRun(st, run.id, "chart", order), { variant: "primary" }),
-      button(view, "Triagem", () => openTriage(ctx, st, run.id), { variant: "ghost" }),
+      button(view, "Open run", () => openMetricRun(st, run.id, "chart", order), { variant: "primary" }),
+      button(view, "Triage", () => openTriage(ctx, st, run.id), { variant: "ghost" }),
     ]),
   ])
 }
@@ -457,8 +457,8 @@ function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: I
     st.metricFilter
       ? ui.segmented({
           items: [
-            { id: "all", label: `Sessão inteira (${ordered.length})` },
-            { id: "filter", label: `Só o recorte (${matched})` },
+            { id: "all", label: `Whole session (${ordered.length})` },
+            { id: "filter", label: `Slice only (${matched})` },
           ],
           value: st.metricScope,
           onChange: view.Handler((event: UiEvent) => {
@@ -468,7 +468,7 @@ function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: I
       : null,
     ui.spacer(),
     st.metricFilter
-      ? button(view, `recorte: ${filterLabel(st.metricFilter)} ✕`, () => clearMetricFilter(st), { variant: "ghost" })
+      ? button(view, `slice: ${filterLabel(st.metricFilter)} ✕`, () => clearMetricFilter(st), { variant: "ghost" })
       : null,
   ])
   const legend = ui.row({ align: "center", gap: 10, wrap: true }, [
@@ -480,19 +480,19 @@ function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: I
     ),
     ui.row({ align: "center", gap: 4 }, [
       ui.box({ w: 7, h: 2, fill: "status-warning" }),
-      ui.text(`média móvel ${chart.window}`, { size: 10, color: "text-faint" }),
+      ui.text(`moving average ${chart.window}`, { size: 10, color: "text-faint" }),
     ]),
   ])
   const chartNode =
     scoped.length === 0
-      ? ui.text("nenhuma execução neste recorte", { size: TYPE.meta, color: "text-weak", pad: 16 })
+      ? ui.text("no runs in this slice", { size: TYPE.meta, color: "text-weak", pad: 16 })
       : ui.chart({
           kind: "line",
           height: 128,
           labels,
           series: [
             { name: metricLabel(metric).toLowerCase(), values: chart.values, color: "accent" },
-            { name: `média móvel ${chart.window}`, values: chart.ma, color: "status-warning" },
+            { name: `moving average ${chart.window}`, values: chart.ma, color: "status-warning" },
           ],
           range: [0, Math.max(1, Math.ceil(chart.max))],
           hoveredIndex: st.hoverPoint ?? undefined,
@@ -507,8 +507,8 @@ function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: I
     head,
     ui.col({ gap: 8, pad: 12, fill: "surface-2", border: "border-weak", borderWidth: 1, radius: 10 }, [
       ui.row({ align: "center", gap: 8, wrap: true }, [
-        ui.text(`${metricLabel(metric).toUpperCase()} POR EXECUÇÃO`, { size: 10, mono: true, tracking: 1, color: "text-faint" }),
-        ui.text(`· ${scoped.length} ${scoped.length === 1 ? "ponto" : "pontos"}`, { size: 10, mono: true, color: "text-faint" }),
+        ui.text(`${metricLabel(metric).toUpperCase()} PER RUN`, { size: 10, mono: true, tracking: 1, color: "text-faint" }),
+        ui.text(`· ${scoped.length} ${scoped.length === 1 ? "point" : "points"}`, { size: 10, mono: true, color: "text-faint" }),
         ui.spacer(),
         legend,
       ]),
@@ -516,17 +516,17 @@ function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: I
       inspector(view, ctx, st, scoped, order),
     ]),
     ui.row({ gap: 10, align: "stretch", wrap: true }, [
-      bucketPanel(view, st, "calls", "Chamadas por execução", callRows),
-      bucketPanel(view, st, "output", "Saída por execução", outputRows),
+      bucketPanel(view, st, "calls", "Calls per run", callRows),
+      bucketPanel(view, st, "output", "Output per run", outputRows),
     ]),
     phasePanel(view, st, scoped),
     ui.col({ gap: 8, pad: 12, fill: "surface-2", border: "border-weak", borderWidth: 1, radius: 10 }, [
       ui.row({ align: "center", gap: 6 }, [
-        ui.text("EXECUÇÕES NO RECORTE", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
-        ui.text(`${scoped.length} de ${ordered.length}`, { size: 10, mono: true, color: "text-faint" }),
+        ui.text("RUNS IN SLICE", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
+        ui.text(`${scoped.length} of ${ordered.length}`, { size: 10, mono: true, color: "text-faint" }),
       ]),
       scoped.length === 0
-        ? ui.text("nenhuma execução neste recorte", { size: TYPE.meta, color: "text-faint", pad: 8 })
+        ? ui.text("no runs in this slice", { size: TYPE.meta, color: "text-faint", pad: 8 })
         : ui.col({ gap: 4 }, scoped.map((run) => runRow(view, st, run, { order, origin: "list" }))),
     ]),
   ])
@@ -566,7 +566,7 @@ function runsSection(view: View, st: PanelState, ordered: Run[]): UiNode {
   return ui.col({ gap: 8 }, [
     ui.row({ gap: 5, wrap: true, align: "center" }, chips.map((chip) => chipRow(view, st, chip))),
     list.length === 0
-      ? ui.text("nenhuma execução neste filtro", { size: TYPE.meta, color: "text-faint", pad: 8 })
+      ? ui.text("no runs in this filter", { size: TYPE.meta, color: "text-faint", pad: 8 })
       : ui.col(
           { gap: 4 },
           list.map((run) =>
@@ -586,8 +586,8 @@ function dossier(view: View, ctx: WindowContext, st: PanelState, data: InspectRe
   const run = data.runs.find((item) => item.id === st.metricRun)
   if (!run) {
     return ui.col({ pad: 12, gap: 8 }, [
-      ui.text("execução não encontrada", { size: TYPE.meta, color: "text-weak" }),
-      button(view, "voltar para análise", () => closeMetricRun(st), { icon: "arrow-left" }),
+      ui.text("run not found", { size: TYPE.meta, color: "text-weak" }),
+      button(view, "back to analysis", () => closeMetricRun(st), { icon: "arrow-left" }),
     ])
   }
   const phase = runPhase(run)
@@ -595,14 +595,14 @@ function dossier(view: View, ctx: WindowContext, st: PanelState, data: InspectRe
   const similarOrder = similar.map((item) => item.id)
   return ui.col({ gap: 12 }, [
     ui.row({ align: "center", gap: 8 }, [
-      button(view, "voltar para análise", () => closeMetricRun(st), { icon: "arrow-left", variant: "ghost" }),
+      button(view, "back to analysis", () => closeMetricRun(st), { icon: "arrow-left", variant: "ghost" }),
       ui.spacer(),
-      button(view, "Expandir em modal", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand" }),
-      button(view, "Triagem desta execução", () => openTriage(ctx, st, run.id), { icon: "speech-bubble" }),
+      button(view, "Expand in modal", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand" }),
+      button(view, "Triage this run", () => openTriage(ctx, st, run.id), { icon: "speech-bubble" }),
     ]),
     ui.row({ align: "center", gap: 8, wrap: true }, [
       ui.box({ w: 3, h: 24, radius: 1, fill: phaseColor(phase, view.dark) }),
-      ui.text(actionLabel(run.label) || "execução", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }),
+      ui.text(actionLabel(run.label) || "run", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }),
       statusPill(run),
       ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }),
     ]),
@@ -610,11 +610,11 @@ function dossier(view: View, ctx: WindowContext, st: PanelState, data: InspectRe
     runPanes(view, st, ctx, run),
     ui.col({ gap: 8, pad: 12, fill: "surface-2", border: "border-weak", borderWidth: 1, radius: 10 }, [
       ui.row({ align: "center", gap: 6 }, [
-        ui.text("EXECUÇÕES PARECIDAS", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
-        ui.text(`mesmo rótulo ou mesma fase · ${similar.length} de ${Math.max(0, ordered.length - 1)}`, { size: 10, mono: true, color: "text-faint" }),
+        ui.text("SIMILAR RUNS", { size: 10, mono: true, tracking: 1, color: "text-faint", grow: 1 }),
+        ui.text(`same label or same phase · ${similar.length} of ${Math.max(0, ordered.length - 1)}`, { size: 10, mono: true, color: "text-faint" }),
       ]),
       similar.length === 0
-        ? ui.text("nenhuma execução parecida", { size: TYPE.meta, color: "text-faint", pad: 6 })
+        ? ui.text("no similar runs", { size: TYPE.meta, color: "text-faint", pad: 6 })
         : ui.col({ gap: 4 }, similar.map((item) => runRow(view, st, item, { order: similarOrder, origin: "list" }))),
     ]),
   ])

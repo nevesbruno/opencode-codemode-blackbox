@@ -63,7 +63,7 @@ export interface DossierInput {
 
 const SCRIPT_LIMIT = 4096
 const OUTPUT_LIMIT = 2048
-const CUT_MARKER = "\n\n[... cortado ...]"
+const CUT_MARKER = "\n\n[... cut ...]"
 const ISSUE_BASE = "https://github.com/nevesbruno/codemode-blackbox/issues/new"
 
 export function truncateWithMarker(value: string, max: number, marker = CUT_MARKER): string {
@@ -74,8 +74,8 @@ export function truncateWithMarker(value: string, max: number, marker = CUT_MARK
 
 export function bucketForCalls(calls: number): string {
   if (calls <= 1) return "1"
-  if (calls <= 3) return "2 a 3"
-  if (calls <= 10) return "4 a 10"
+  if (calls <= 3) return "2 to 3"
+  if (calls <= 10) return "4 to 10"
   return "11+"
 }
 
@@ -83,46 +83,46 @@ export function buildDossier(input: DossierInput): string {
   const { session, run, totals } = input
   const tools = run.tools.length
     ? run.tools.map((tool) => `${tool.name} (${tool.count})`).join(", ")
-    : "nenhuma ferramenta registrada"
+    : "no tool recorded"
   const singleRate = totals.execs > 0 ? (totals.buckets.one / totals.execs) * 100 : 0
   const averageCalls = totals.execs > 0 ? totals.calls / totals.execs : 0
   const script = truncateWithMarker(run.script, SCRIPT_LIMIT)
   const output = truncateWithMarker(run.output, OUTPUT_LIMIT)
 
   return [
-    "FATOS IMUTÁVEIS",
+    "IMMUTABLE FACTS",
     `runID: ${run.id}`,
-    `chamadas: ${run.calls}`,
-    `ferramentas: ${tools}`,
+    `calls: ${run.calls}`,
+    `tools: ${tools}`,
     "",
-    "SESSÃO",
+    "SESSION",
     `id: ${session.id}`,
-    `título: ${session.title}`,
-    `agente: ${session.agent}`,
+    `title: ${session.title}`,
+    `agent: ${session.agent}`,
     "",
-    "EXECUÇÃO",
+    "RUN",
     `runID: ${run.id}`,
-    `hora: ${formatClock(run.created)}`,
-    `chamadas: ${run.calls}`,
+    `time: ${formatClock(run.created)}`,
+    `calls: ${run.calls}`,
     `loops: ${run.loops}`,
-    `paralelo: ${run.parallel ? "sim" : "não"}`,
-    `gate: ${run.gate ? "sim" : "não"}`,
+    `parallel: ${run.parallel ? "yes" : "no"}`,
+    `gate: ${run.gate ? "yes" : "no"}`,
     `bytes: ${formatBytes(run.bytesOut)}`,
-    `duração: ${formatMs(run.ms)}`,
+    `duration: ${formatMs(run.ms)}`,
     `status: ${run.status}`,
-    `ferramentas: ${tools}`,
+    `tools: ${tools}`,
     "",
-    `script (até 4 KB):`,
-    script || "sem script",
+    `script (up to 4 KB):`,
+    script || "no script",
     "",
-    `saída (até 2 KB):`,
-    output || "sem saída",
+    `output (up to 2 KB):`,
+    output || "no output",
     "",
-    "CONTEXTO DA SESSÃO",
-    `execuções: ${totals.execs}`,
-    `taxa de 1 chamada: ${formatPercent(singleRate)}`,
-    `média de chamadas: ${formatAverage(averageCalls)}`,
-    `faixa da execução: ${bucketForCalls(run.calls)}`,
+    "SESSION CONTEXT",
+    `runs: ${totals.execs}`,
+    `single-call rate: ${formatPercent(singleRate)}`,
+    `average calls: ${formatAverage(averageCalls)}`,
+    `run range: ${bucketForCalls(run.calls)}`,
   ].join("\n")
 }
 
@@ -144,7 +144,7 @@ export function parseChatResponse(raw: string, usage?: ChatUsage): ChatReply {
     const value = JSON.parse(text) as Record<string, unknown>
     const reply = typeof value.reply === "string" ? value.reply.trim() : ""
     const kind = value.kind === "duvida" || value.kind === "pedido" ? value.kind : null
-    if (!reply || !kind) throw new Error("resposta estruturada incompleta")
+    if (!reply || !kind) throw new Error("incomplete structured response")
     const issueValue = value.issue
     let issue: ChatIssue | null = null
     if (issueValue && typeof issueValue === "object") {
@@ -159,7 +159,7 @@ export function parseChatResponse(raw: string, usage?: ChatUsage): ChatReply {
     return { reply, kind, issue, usage }
   } catch {
     return {
-      reply: text || "Não consegui estruturar a resposta do especialista.",
+      reply: text || "Could not structure the specialist response.",
       kind: "duvida",
       issue: null,
       usage,
@@ -172,12 +172,12 @@ function issueUrl(title: string, body: string, label: IssueLabel): string {
 }
 
 export function buildIssueUrl(issue: ChatIssue, max = 7000): string {
-  const title = issue.title.trim() || "Triagem Code Mode"
+  const title = issue.title.trim() || "Code Mode Triage"
   const body = issue.body.trim()
   let url = issueUrl(title, body, issue.label)
   if (url.length <= max) return url
 
-  const marker = "\n\n[... cortado ...]"
+  const marker = "\n\n[... cut ...]"
   let low = 0
   let high = body.length
   while (low < high) {
@@ -203,8 +203,8 @@ export function buildIssueUrl(issue: ChatIssue, max = 7000): string {
 
 export function suggestionsForRun(run: Pick<InspectRun, "calls" | "trunc">): string[] {
   return [
-    run.calls <= 1 ? "por que só 1 chamada?" : `por que ${run.calls} chamadas?`,
-    run.trunc ? "o que foi truncado e o que ficou de fora?" : "o que foi descoberto e não usado?",
-    run.calls <= 1 ? "esse script já está no menor número possível?" : "esse script poderia ser 1?",
+    run.calls <= 1 ? "why only 1 call?" : `why ${run.calls} calls?`,
+    run.trunc ? "what was truncated and what was left out?" : "what was discovered and not used?",
+    run.calls <= 1 ? "is this script already at the smallest possible number?" : "could this script be 1?",
   ]
 }

@@ -25,26 +25,26 @@ function run(over: Partial<Run>): Run {
 }
 
 describe("rpcPayload", () => {
-  test("desembrulha o envelope output", () => {
+  test("unwraps the output envelope", () => {
     expect(rpcPayload<{ runs: number[] }>({ output: { runs: [1, 2] } })).toEqual({ runs: [1, 2] })
   })
 
-  test("aceita resposta já desembrulhada", () => {
+  test("accepts an already unwrapped response", () => {
     expect(rpcPayload<{ runs: number[] }>({ runs: [1] })).toEqual({ runs: [1] })
   })
 
-  test("objeto sem output volta inteiro", () => {
-    expect(rpcPayload<{ error: string }>({ error: "falhou" })).toEqual({ error: "falhou" })
+  test("object without output returns whole", () => {
+    expect(rpcPayload<{ error: string }>({ error: "failed" })).toEqual({ error: "failed" })
   })
 
-  test("output nulo vira null", () => {
+  test("null output becomes null", () => {
     expect(rpcPayload({ output: null })).toBeNull()
   })
 
-  test("null, undefined e primitivos viram null", () => {
+  test("null, undefined and primitives become null", () => {
     expect(rpcPayload(null)).toBeNull()
     expect(rpcPayload(undefined)).toBeNull()
-    expect(rpcPayload("texto")).toBeNull()
+    expect(rpcPayload("text")).toBeNull()
     expect(rpcPayload(42)).toBeNull()
   })
 })
@@ -52,19 +52,19 @@ describe("rpcPayload", () => {
 describe("visibleRuns", () => {
   const runs = [run({ id: "a" }), run({ id: "b", calls: 4, status: "error" })]
 
-  test("lista ausente devolve vazio", () => {
+  test("missing list returns empty", () => {
     expect(visibleRuns(undefined, "all")).toEqual([])
     expect(visibleRuns(undefined, "single")).toEqual([])
     expect(visibleRuns(undefined, "errors")).toEqual([])
   })
 
-  test("array devolve cópia no filtro all", () => {
+  test("array returns a copy in the all filter", () => {
     const out = visibleRuns(runs, "all")
     expect(out).toEqual(runs)
     expect(out).not.toBe(runs)
   })
 
-  test("filtros single e errors", () => {
+  test("single and errors filters", () => {
     expect(visibleRuns(runs, "single").map((item) => item.id)).toEqual(["a"])
     expect(visibleRuns(runs, "errors").map((item) => item.id)).toEqual(["b"])
   })

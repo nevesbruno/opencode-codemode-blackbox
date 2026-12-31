@@ -83,8 +83,8 @@ export function callBuckets(totals: Pick<MetricsTotals, "execs" | "buckets">): C
   const share = (count: number) => (execs > 0 ? (count / execs) * 100 : 0)
   return [
     { id: "one", label: "1", count: totals.buckets.one, share: share(totals.buckets.one) },
-    { id: "twoThree", label: "2 a 3", count: totals.buckets.twoThree, share: share(totals.buckets.twoThree) },
-    { id: "fourTen", label: "4 a 10", count: totals.buckets.fourTen, share: share(totals.buckets.fourTen) },
+    { id: "twoThree", label: "2 to 3", count: totals.buckets.twoThree, share: share(totals.buckets.twoThree) },
+    { id: "fourTen", label: "4 to 10", count: totals.buckets.fourTen, share: share(totals.buckets.fourTen) },
     { id: "elevenPlus", label: "11+", count: totals.buckets.elevenPlus, share: share(totals.buckets.elevenPlus) },
   ]
 }
@@ -101,8 +101,8 @@ export function outputBuckets(runs: readonly Pick<MetricsRun, "bytesOut">[]): Ou
   const share = (count: number) => (total > 0 ? (count / total) * 100 : 0)
   return [
     { id: "underOne", label: "<1 KB", count: counts.underOne, share: share(counts.underOne) },
-    { id: "oneToFour", label: "1 a 4 KB", count: counts.oneToFour, share: share(counts.oneToFour) },
-    { id: "fourToEight", label: "4 a 8 KB", count: counts.fourToEight, share: share(counts.fourToEight) },
+    { id: "oneToFour", label: "1 to 4 KB", count: counts.oneToFour, share: share(counts.oneToFour) },
+    { id: "fourToEight", label: "4 to 8 KB", count: counts.fourToEight, share: share(counts.fourToEight) },
     { id: "eightPlus", label: "8 KB+", count: counts.eightPlus, share: share(counts.eightPlus) },
   ]
 }

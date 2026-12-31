@@ -17,7 +17,7 @@ import {
 const CLOCK = new Date(2026, 0, 2, 3, 4, 5).getTime()
 
 describe("agrupamento", () => {
-  test("milhar com ponto", () => {
+  test("thousands with dot", () => {
     expect(compactCount(0)).toBe("0")
     expect(compactCount(999)).toBe("999")
     expect(compactCount(1234)).toBe("1.234")
@@ -25,7 +25,7 @@ describe("agrupamento", () => {
     expect(compactCount(1234567890)).toBe("1.234.567.890")
   })
 
-  test("arredonda e protege entrada inválida", () => {
+  test("rounds and guards invalid input", () => {
     expect(compactCount(1234.6)).toBe("1.235")
     expect(compactCount(-42)).toBe("0")
     expect(compactCount(Number.NaN)).toBe("NaN")
@@ -33,23 +33,23 @@ describe("agrupamento", () => {
 })
 
 describe("formatTokens", () => {
-  test("compacto determinístico", () => {
+  test("deterministic compact", () => {
     expect(formatTokens(0)).toBe("0")
     expect(formatTokens(999)).toBe("999")
-    expect(formatTokens(1234)).toBe("1,2 mil")
-    expect(formatTokens(12345)).toBe("12,3 mil")
-    expect(formatTokens(1234567)).toBe("1,2 mi")
-    expect(formatTokens(1234567890)).toBe("1,2 bi")
+    expect(formatTokens(1234)).toBe("1,2 k")
+    expect(formatTokens(12345)).toBe("12,3 k")
+    expect(formatTokens(1234567)).toBe("1,2 M")
+    expect(formatTokens(1234567890)).toBe("1,2 B")
   })
 
-  test("entrada inválida", () => {
+  test("invalid input", () => {
     expect(formatTokens(Number.NaN)).toBe("0")
     expect(formatTokens(-10)).toBe("0")
   })
 })
 
 describe("formatBytes", () => {
-  test("bytes, KB, MB e GB", () => {
+  test("bytes, KB, MB and GB", () => {
     expect(formatBytes(0)).toBe("0 B")
     expect(formatBytes(999)).toBe("999 B")
     expect(formatBytes(1023)).toBe("1.023 B")
@@ -62,18 +62,18 @@ describe("formatBytes", () => {
     expect(formatBytes(1024 ** 3)).toBe("1,0 GB")
   })
 
-  test("entrada inválida", () => {
+  test("invalid input", () => {
     expect(formatBytes(Number.NaN)).toBe("0 B")
     expect(formatBytes(-5)).toBe("0 B")
   })
 
-  test("partes", () => {
+  test("parts", () => {
     expect(formatBytesParts(1023)).toEqual({ number: "1.023", unit: "B" })
   })
 })
 
 describe("formatMs", () => {
-  test("ms, segundos e minutos", () => {
+  test("ms, seconds and minutes", () => {
     expect(formatMs(0)).toBe("0 ms")
     expect(formatMs(999)).toBe("999 ms")
     expect(formatMs(1234)).toBe("1,2 s")
@@ -82,40 +82,40 @@ describe("formatMs", () => {
     expect(formatMs(3600000)).toBe("60m 0s")
   })
 
-  test("em curso", () => {
-    expect(formatMs(null)).toBe("em curso")
-    expect(formatMs(Number.NaN)).toBe("em curso")
+  test("in progress", () => {
+    expect(formatMs(null)).toBe("in progress")
+    expect(formatMs(Number.NaN)).toBe("in progress")
   })
 })
 
 describe("formatCost", () => {
-  test("custo em 4 casas", () => {
+  test("cost in 4 decimals", () => {
     expect(formatCost(0)).toBe("US$ 0")
     expect(formatCost(0.0001)).toBe("US$ 0,0001")
     expect(formatCost(1.2345)).toBe("US$ 1,2345")
     expect(formatCost(1234.5)).toBe("US$ 1.234,5000")
   })
 
-  test("entrada inválida", () => {
+  test("invalid input", () => {
     expect(formatCost(Number.NaN)).toBe("US$ 0")
     expect(formatCost(-3)).toBe("US$ 0")
   })
 })
 
 describe("formatAverage", () => {
-  test("uma casa", () => {
+  test("one decimal", () => {
     expect(formatAverage(0)).toBe("0,0")
     expect(formatAverage(1234.5)).toBe("1.234,5")
   })
 
-  test("entrada inválida", () => {
+  test("invalid input", () => {
     expect(formatAverage(Number.NaN)).toBe("0,0")
     expect(formatAverage(-5)).toBe("0,0")
   })
 })
 
 describe("formatPercent", () => {
-  test("limita entre 0 e 100", () => {
+  test("clamps between 0 and 100", () => {
     expect(formatPercent(0)).toBe("0%")
     expect(formatPercent(12.6)).toBe("13%")
     expect(formatPercent(100)).toBe("100%")
@@ -125,13 +125,13 @@ describe("formatPercent", () => {
   })
 })
 
-describe("relógio", () => {
-  test("hora local com zero à esquerda", () => {
+describe("clock", () => {
+  test("local time with leading zero", () => {
     expect(formatClock(CLOCK)).toBe("03:04:05")
     expect(formatHourMinute(CLOCK)).toBe("03:04")
   })
 
-  test("data inválida", () => {
+  test("invalid date", () => {
     expect(formatClock(Number.NaN)).toBe("--:--:--")
     expect(formatHourMinute(Number.NaN)).toBe("--:--")
   })
@@ -140,7 +140,7 @@ describe("relógio", () => {
 describe("formatAge", () => {
   const now = 1_000_000_000
 
-  test("s, m, h e d", () => {
+  test("s, m, h and d", () => {
     expect(formatAge(now, now)).toBe("0s")
     expect(formatAge(now - 65_000, now)).toBe("1m")
     expect(formatAge(now - 2 * 3_600_000, now)).toBe("2h")
@@ -150,8 +150,8 @@ describe("formatAge", () => {
 })
 
 describe("formatTokensParts", () => {
-  test("separa número e unidade", () => {
-    expect(formatTokensParts(1234)).toEqual({ number: "1,2", unit: "mil" })
+  test("separates number and unit", () => {
+    expect(formatTokensParts(1234)).toEqual({ number: "1,2", unit: "k" })
     expect(formatTokensParts(999)).toEqual({ number: "999", unit: "" })
   })
 })

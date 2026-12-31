@@ -70,22 +70,22 @@ function stripComments(source: string): string {
   return out
 }
 
-describe("gui no sandbox do psychoscript", () => {
+describe("gui in the psychoscript sandbox", () => {
   const files = guiFiles(GUI)
 
-  test("encontra os arquivos da gui", () => {
+  test("finds the gui files", () => {
     expect(files.length).toBeGreaterThan(0)
   })
 
   for (const file of files) {
-    test(`${relative(GUI, file)} sem globais proibidos`, () => {
+    test(`${relative(GUI, file)} without forbidden globals`, () => {
       const code = stripComments(readFileSync(file, "utf8"))
       const found = FORBIDDEN.filter((name) => new RegExp(`\\b${name}\\b`).test(code))
       expect(found).toEqual([])
     })
   }
 
-  test("format.ts sem Intl e sem toLocale", () => {
+  test("format.ts without Intl and without toLocale", () => {
     const code = stripComments(readFileSync(join(GUI, "lib", "format.ts"), "utf8"))
     expect(code).not.toMatch(/\bIntl\b/)
     expect(code).not.toMatch(/\btoLocale/)

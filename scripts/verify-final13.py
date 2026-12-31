@@ -228,11 +228,11 @@ async def test_flow():
             "(() => ({ msgs: document.querySelectorAll('.bb-adv-msg').length, chip: document.querySelector('.bb-adv-triage-chip')?.textContent, suggestions: document.querySelectorAll('.bb-adv-suggestion').length }))()"
         )
         check("bubble", bubble["w"] == 52 and bubble["h"] == 52 and bubble["right"] == 16 and bubble["bottom"] == 16 and bubble["badge"] is None, f"{bubble}")
-        check("sheet open", opened["focus"] and opened["chip"] == "execução + 0 mensagens" and opened["suggestions"] == 3 and opened["calls"] == 0 and fetch_after == fetch_before, f"{opened} fetch={fetch_before}->{fetch_after}")
-        check("sheet receive", received["msgs"] == 2 and received["kind"] == "DÚVIDA" and received["chip"] == "execução + 2 mensagens", f"{received}")
+        check("sheet open", opened["focus"] and opened["chip"] == "run + 0 messages" and opened["suggestions"] == 3 and opened["calls"] == 0 and fetch_after == fetch_before, f"{opened} fetch={fetch_before}->{fetch_after}")
+        check("sheet receive", received["msgs"] == 2 and received["kind"] == "QUESTION" and received["chip"] == "run + 2 messages", f"{received}")
         check("sheet collapse", collapsed["bubble"] and collapsed["badge"] == "2" and collapsed["focus"] and not collapsed["sheet"], f"{collapsed}")
-        check("sheet reopen", reopened["msgs"] == 2 and reopened["focus"] and reopened["chip"] == "execução + 2 mensagens", f"{reopened}")
-        check("sheet reset", reset["msgs"] == 0 and reset["chip"] == "execução + 0 mensagens" and reset["suggestions"] == 3, f"{reset}")
+        check("sheet reopen", reopened["msgs"] == 2 and reopened["focus"] and reopened["chip"] == "run + 2 messages", f"{reopened}")
+        check("sheet reset", reset["msgs"] == 0 and reset["chip"] == "run + 0 messages" and reset["suggestions"] == 3, f"{reset}")
     finally:
         await close_page(proc, cdp)
 
@@ -244,27 +244,27 @@ async def test_issue_and_enter():
         await open_sheet(cdp)
         await click_suggestion(cdp)
         # Enter sends
-        await set_input(cdp, "Pergunta por Enter")
+        await set_input(cdp, "Question by Enter")
         await cdp.eval("document.querySelector('.bb-adv-triage-input').focus()")
         await cdp.key("Enter", "Enter", 13, text="\r")
         await asyncio.sleep(0.5)
         enter = await cdp.eval("document.querySelectorAll('.bb-adv-msg').length")
         # Shift+Enter must not send
-        await set_input(cdp, "linha")
+        await set_input(cdp, "line")
         await cdp.eval("document.querySelector('.bb-adv-triage-input').focus()")
         await cdp.key("Enter", "Enter", 13, modifiers=8, text="\r")
         await asyncio.sleep(0.2)
         shift = await cdp.eval(
             "(() => ({ msgs: document.querySelectorAll('.bb-adv-msg').length, value: document.querySelector('.bb-adv-triage-input')?.value }))()"
         )
-        await send_text(cdp, "Crie uma issue para melhorar o fan-out e reduzir chamadas.")
+        await send_text(cdp, "Create an issue to improve fan-out and reduce calls.")
         issue = await cdp.eval(
             "(() => ({ title: document.querySelector('.bb-adv-issue-title')?.textContent, label: document.querySelector('.bb-adv-issue-label')?.textContent, kind: [...document.querySelectorAll('.bb-adv-triage-kind')].at(-1)?.textContent }))()"
         )
         await cdp.eval("document.querySelector('.bb-adv-issue .bb-adv-copy')?.click()")
         url = await cdp.eval("window.__bbOpenExternal ?? ''")
         check("enter shift", enter >= 3 and shift["msgs"] == enter and "\n" in (shift["value"] or ""), f"enter={enter} shift={shift}")
-        check("issue card", issue["kind"] == "PEDIDO" and bool(issue["title"]) and issue["label"] in ("feature", "correcao", "bug") and url.startswith("https://github.com/nevesbruno/codemode-blackbox/issues/new?") and len(url) <= 7000, f"{issue} url_len={len(url)}")
+        check("issue card", issue["kind"] == "REQUEST" and bool(issue["title"]) and issue["label"] in ("feature", "correcao", "bug") and url.startswith("https://github.com/nevesbruno/codemode-blackbox/issues/new?") and len(url) <= 7000, f"{issue} url_len={len(url)}")
     finally:
         await close_page(proc, cdp)
 
@@ -307,7 +307,7 @@ async def test_escape_and_switch():
 
 
 async def test_errors_cancel():
-    for error, expected in (("no_key", "Chave DeepSeek ausente."), ("timeout", "DeepSeek excedeu 30 s.")):
+    for error, expected in (("no_key", "DeepSeek key missing."), ("timeout", "DeepSeek timed out after 30 s.")):
         proc, cdp = await open_page(785, query=f"&live=1&panel=average&chaterror={error}")
         try:
             await open_detail(cdp)
@@ -324,7 +324,7 @@ async def test_errors_cancel():
     try:
         await open_detail(cdp)
         await open_sheet(cdp)
-        await set_input(cdp, "Por que 2 chamadas?")
+        await set_input(cdp, "Why 2 calls?")
         await cdp.eval("document.querySelector('.bb-adv-triage-send').click()")
         await asyncio.sleep(0.03)
         thinking = await cdp.eval("!!document.querySelector('.bb-adv-triage-thinking')")
@@ -433,7 +433,7 @@ async def capture_issue():
         await open_detail(cdp)
         await open_sheet(cdp)
         await click_suggestion(cdp)
-        await send_text(cdp, "Crie uma issue para melhorar esse script e reduzir chamadas repetidas.")
+        await send_text(cdp, "Create an issue to improve this script and reduce repeated calls.")
         await cdp.eval("document.querySelector('.bb-adv-issue')?.scrollIntoView({ block: 'center' })")
         await asyncio.sleep(0.2)
         await cdp.shot(OUT / "final13-test-issue-785-dark.png")

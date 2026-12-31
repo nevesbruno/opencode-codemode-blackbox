@@ -7,7 +7,7 @@ import { runPhase } from "./lib/phase"
 import { factsStrip } from "./detail"
 import { copy, sendChat, stateFor, stateVersion } from "./state"
 
-const SUGGESTIONS = ["o que este script fez?", "houve erro?", "como melhorar?"]
+const SUGGESTIONS = ["what did this script do?", "was there an error?", "how can it improve?"]
 
 function issueUrl(issue: ChatIssue): string {
   const params = [
@@ -19,7 +19,7 @@ function issueUrl(issue: ChatIssue): string {
 }
 
 function stamp(kind: "duvida" | "pedido"): UiNode {
-  const text = kind === "duvida" ? "DÚVIDA" : "PEDIDO"
+  const text = kind === "duvida" ? "QUESTION" : "REQUEST"
   const color: Color = kind === "duvida" ? "status-warning" : "accent"
   return ui.box({ px: 8, py: 2, border: color, borderWidth: 2, radius: 3, rotate: -4, opacity: 0.85 }, [
     ui.text(text, { size: TYPE.label, weight: "bold", mono: true, tracking: 2, color }),
@@ -29,7 +29,7 @@ function stamp(kind: "duvida" | "pedido"): UiNode {
 export function renderTriage(view: View, ctx: WindowContext, sessionId?: string): UiNode | null {
   if (!sessionId) {
     return ui.col({ w: "full", h: "full", center: true, fill: "bg-base" }, [
-      ui.text("sem execução para triar", { size: TYPE.meta, color: "text-weak" }),
+      ui.text("no run to triage", { size: TYPE.meta, color: "text-weak" }),
     ])
   }
   const st = stateFor(ctx, sessionId)
@@ -40,8 +40,8 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
   const run = st.data?.runs.find((item) => item.id === st.triage.runId) ?? null
   const result = st.triage.result
   const context = run
-    ? `Execução: ${actionLabel(run.label) || "execução"} · ${compactCount(run.calls)} chamadas · ${formatMs(run.ms)} · ${formatBytes(run.bytesOut)}${run.error ? ` · erro: ${run.error}` : ""}`
-    : "Execução não encontrada. Atualize o painel e tente de novo."
+    ? `Run: ${actionLabel(run.label) || "run"} · ${compactCount(run.calls)} calls · ${formatMs(run.ms)} · ${formatBytes(run.bytesOut)}${run.error ? ` · error: ${run.error}` : ""}`
+    : "Run not found. Refresh the panel and try again."
 
   const phase = run ? runPhase(run) : "neutral"
   return ui.col({ w: "full", h: "full", minH: 520, fill: "bg-base" }, [
@@ -50,20 +50,20 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
         ui.box({ w: 3, h: 40, radius: 2, fill: phaseColor(phase, view.dark) }),
         ui.col({ gap: 3, grow: 1, minW: 0 }, [
           ui.row({ align: "center", gap: 6, wrap: true }, [
-            ui.text("TRIAGEM", { size: 10, weight: "semibold", mono: true, tracking: 2, color: "text-faint" }),
+            ui.text("TRIAGE", { size: 10, weight: "semibold", mono: true, tracking: 2, color: "text-faint" }),
             ui.text("·", { size: 10, color: "text-faint" }),
-            ui.text("ESPECIALISTA POR EXECUÇÃO", { size: 10, weight: "semibold", mono: true, tracking: 1, color: "text-weak" }),
+            ui.text("SPECIALIST PER RUN", { size: 10, weight: "semibold", mono: true, tracking: 1, color: "text-weak" }),
             result?.kind ? stamp(result.kind) : null,
             result?.usage ? pill(`${result.usage.input + result.usage.output} tokens`, { mono: true }) : null,
           ]),
           ui.row({ align: "center", gap: 8, wrap: true }, [
-            run ? ui.text(actionLabel(run.label) || "execução", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }) : ui.text("sem execução", { size: TYPE.title, weight: "semibold" }),
+            run ? ui.text(actionLabel(run.label) || "run", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }) : ui.text("no run", { size: TYPE.title, weight: "semibold" }),
             run ? statusPill(run) : null,
             run ? ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }) : null,
           ]),
         ]),
         ui.button({
-          text: "Fechar",
+          text: "Close",
           icon: "close",
           variant: "neutral",
           size: "small",
@@ -79,7 +79,7 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
           ui.icon("brain", { size: 14, color: "text-weak" }),
         ]),
         ui.col({ gap: 4, grow: 1, minW: 0, w: "full" }, [
-          ui.text("especialista", { size: 10, color: "text-faint", mono: true }),
+          ui.text("specialist", { size: 10, color: "text-faint", mono: true }),
           ui.frame({ fill: "surface-1", radius: 8, px: 10, py: 8, border: "border-weak", borderWidth: 1, w: "full" }, [
             ui.text(context, { size: TYPE.meta, color: "text-weak", wrap: true }),
           ]),
@@ -98,7 +98,7 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
                 ui.icon("brain", { size: 14, color: "text-weak" }),
               ]),
               ui.col({ gap: 2, grow: 1, minW: 0, w: "full" }, [
-                ui.text("especialista", { size: 10, color: "text-faint", mono: true }),
+                ui.text("specialist", { size: 10, color: "text-faint", mono: true }),
                 ui.col({ gap: 4, w: "full", px: 6, pt: 4, pb: 6 }, [
                   md(view, message.content, { size: TYPE.meta, compact: true }),
                 ]),
@@ -123,14 +123,14 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
             ui.text(result.issue.body, { size: TYPE.label, color: "text-weak", wrap: true }),
             ui.row({ gap: 6, justify: "end", wrap: true }, [
               ui.button({
-                text: "copiar",
+                text: "copy",
                 icon: "copy",
                 size: "small",
                 variant: "ghost",
                 onPress: view.Handler(() => copy(ctx, st, `issue:${result.issue?.title ?? ""}`, `${result.issue?.title}\n\n${result.issue?.body}`)),
               }),
               ui.button({
-                text: "abrir issue no GitHub",
+                text: "open issue on GitHub",
                 icon: "square-arrow-top-right",
                 size: "small",
                 onPress: view.Handler(() => ctx.GetService("System").OpenExternal(issueUrl(result.issue!))),
@@ -160,13 +160,13 @@ function build(view: View, ctx: WindowContext, st: ReturnType<typeof stateFor>):
       ui.row({ gap: 6, align: "end" }, [
         ui.field({
           editor: st.editor!,
-          placeholder: "pergunte sobre esta execução",
+          placeholder: "ask about this run",
           multiline: true,
           grow: 1,
           onSubmit: view.Handler(() => sendChat(ctx, st)),
         }),
         ui.button({
-          text: st.triage.sending ? "enviando" : "enviar",
+          text: st.triage.sending ? "sending" : "send",
           icon: "arrow-up-right",
           size: "small",
           variant: "primary",

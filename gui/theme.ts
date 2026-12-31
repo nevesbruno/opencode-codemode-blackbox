@@ -1,4 +1,4 @@
-// Escala tipográfica e paleta por fase do Blackbox.
+// Blackbox type scale and per-phase palette.
 export const TYPE = {
   body: 15,
   meta: 13,
@@ -12,11 +12,11 @@ export const TYPE = {
 export type RunPhase = "discover" | "edit" | "verify" | "error" | "neutral"
 
 export const PHASE_LABEL: Record<RunPhase, string> = {
-  discover: "descoberta",
-  edit: "edição",
-  verify: "verificação",
-  error: "erro",
-  neutral: "neutro",
+  discover: "discovery",
+  edit: "edit",
+  verify: "verification",
+  error: "error",
+  neutral: "neutral",
 }
 
 const DARK: Record<RunPhase, string> = {
