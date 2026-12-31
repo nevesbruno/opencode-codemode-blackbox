@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.18] - 2026-12-30
+
+### Fixed
+- Interacao com o grafico de Analise passou a ler o indice do ponto no formato atual do evento, fazendo o inspetor mostrar a execucao e o botao de abrir execucao.
+- Eixo X do grafico usa no maximo 6 horarios curtos (HH:MM), sem sobreposicao nem corte.
+
 ## [0.8.17] - 2026-12-29
 
 ### Fixed
@@ -203,5 +209,3 @@
 
 - Versão inicial do painel Blackbox.
 - RPC `inspect`, leitura readonly e painel lateral.
-
-
