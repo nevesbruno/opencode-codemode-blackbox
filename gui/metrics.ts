@@ -498,7 +498,8 @@ function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: I
           hoveredIndex: st.hoverPoint ?? undefined,
           onHover: view.Handler((event: UiEvent) => {
             const raw = event.index as number | null | undefined
-            const next = typeof raw === "number" ? Math.max(0, Math.min(scoped.length - 1, raw)) : null
+            if (typeof raw !== "number") return
+            const next = Math.max(0, Math.min(scoped.length - 1, raw))
             if (st.hoverPoint !== next) setHoverPoint(st, next)
           }),
         })
