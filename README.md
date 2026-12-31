@@ -1,4 +1,4 @@
-# Blackbox
+# opencode-codemode-blackbox
 
 Painel lateral do OpenCode Desktop para observar o uso do Code Mode por sessão.
 
@@ -77,7 +77,7 @@ devolve uma issue com título, corpo markdown e label. O dossiê abre com os fat
 imutáveis de `chamadas` e `ferramentas`; o prompt proíbe contradizer esses
 números e manda corrigir a pergunta quando ela cita outro valor. O botão
 `abrir issue` usa `System.OpenExternal` para abrir
-`nevesbruno/codemode-blackbox/issues/new` com a issue pronta, truncada para
+`nevesbruno/opencode-codemode-blackbox/issues/new` com a issue pronta, truncada para
 caber em 7 KB. Nenhuma chave é registrada em log.
 
 As respostas passam por um renderizador próprio: `parseMarkdown` separa blocos e
@@ -115,3 +115,22 @@ banco. O relatório é sugestão e não altera contrato, guard nem config.
 A conversa fica presa à execução: reabrir mantém o histórico e trocar de execução
 limpa a conversa. O cliente mantém o resumo e as 8 mensagens mais recentes, e o
 servidor resume o excedente quando o histórico passa de 12 mensagens.
+
+
+## Documentação do código
+
+- `README.md` (seção Estrutura): mapa dos módulos de servidor, GUI e testes.
+- [`docs/gui-migration.md`](docs/gui-migration.md): migração da GUI e contrato do plugin.
+- [`docs/harness-log.md`](docs/harness-log.md): registro de decisões e execuções do harness.
+
+O processo de colaboração exige escrita de documentação: toda mudança de
+comportamento ou API atualiza `README.md`, `docs/` e `CHANGELOG.md` no mesmo PR.
+
+## Colaboração
+
+Contribuições seguem o [CONTRIBUTING.md](CONTRIBUTING.md) e o
+[código de conduta](https://www.contributor-covenant.org/pt-br/version/2/1/code_of_conduct/).
+
+## Licença
+
+Projeto sob a [licença MIT](LICENSE). Copyright (c) 2026 Bruno Neves.
