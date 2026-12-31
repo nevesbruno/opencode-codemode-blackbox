@@ -27,6 +27,7 @@ import {
   openMetricRun,
   openTriage,
   setChartMetric,
+  setHoverPoint,
   setMetricScope,
   setMetricsSection,
   setRunsFilter,
@@ -426,13 +427,22 @@ function inspector(view: View, ctx: WindowContext, st: PanelState, scoped: Run[]
   ])
 }
 
+function chartLabels(runs: Run[]): string[] | undefined {
+  const n = runs.length
+  if (n === 0) return undefined
+  const labels = new Array<string>(n).fill("")
+  const step = Math.max(1, Math.ceil(n / 6))
+  for (let i = 0; i < n; i += step) labels[i] = formatClock(runs[i].created).slice(0, 5)
+  return labels
+}
+
 function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: InspectResult, ordered: Run[]): UiNode {
   const scoped = filterRuns(ordered, st.metricFilter, st.metricScope)
   const matched = st.metricFilter ? ordered.filter((run) => filterRuns([run], st.metricFilter, "filter").length > 0).length : ordered.length
   const metric = st.chartMetric
   const chart = chartSeries(scoped, metric)
   const order = scoped.map((run) => run.id)
-  const labels = scoped.length > 0 && scoped.length <= 60 ? scoped.map((run) => formatClock(run.created)) : undefined
+  const labels = chartLabels(scoped)
   const callRows = callBuckets(data.totals).map((row) => ({ ...row, label: CALL_BUCKET_LABELS[row.id] ?? row.label }))
   const outputRows = outputBuckets(ordered).map((row) => ({ ...row, label: OUTPUT_BUCKET_LABELS[row.id] ?? row.label }))
   const head = ui.row({ align: "center", gap: 8, wrap: true }, [
@@ -487,18 +497,9 @@ function analysisSection(view: View, ctx: WindowContext, st: PanelState, data: I
           range: [0, Math.max(1, Math.ceil(chart.max))],
           hoveredIndex: st.hoverPoint ?? undefined,
           onHover: view.Handler((event: UiEvent) => {
-            if (event.kind !== "hover") return
-            if (!event.entered) {
-              st.hoverPoint = null
-              st.changed.Fire()
-              return
-            }
-            const nx = event.nx ?? 0
-            const next = Math.max(0, Math.min(scoped.length - 1, Math.round(nx * (scoped.length - 1))))
-            if (st.hoverPoint !== next) {
-              st.hoverPoint = next
-              st.changed.Fire()
-            }
+            const raw = event.index as number | null | undefined
+            const next = typeof raw === "number" ? Math.max(0, Math.min(scoped.length - 1, raw)) : null
+            if (st.hoverPoint !== next) setHoverPoint(st, next)
           }),
         })
   return ui.col({ gap: 12 }, [
