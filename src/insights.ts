@@ -17,6 +17,7 @@ export interface InsightOptions {
   path?: string
   maxBytes?: number
   now?: () => Date
+  onError?: (error: unknown) => void
 }
 
 const MAX_BYTES = 2 * 1024 * 1024
@@ -60,12 +61,16 @@ export function captureInsight(
     mkdirSync(dirname(path), { recursive: true })
     try {
       if (statSync(path).size >= maxBytes) renameSync(path, `${path}.1`)
-    } catch {
-      // arquivo ainda não existe ou não pôde ser rotacionado
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code
+      if (code !== "ENOENT") {
+        ;(options.onError ?? console.error)("captureInsight: falha ao rotacionar insights", error)
+      }
     }
     appendFileSync(path, `${JSON.stringify(record)}\n`)
     return true
-  } catch {
+  } catch (error) {
+    ;(options.onError ?? console.error)("captureInsight: falha ao gravar insight", error)
     return false
   }
 }
