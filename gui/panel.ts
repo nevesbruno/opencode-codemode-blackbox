@@ -87,8 +87,8 @@ function header(view: View, st: PanelState, _ctx: WindowContext): UiNode {
   const data = st.data
   const session = data?.session
   const totals = data?.totals
-  const live = st.loading ? "sincronizando" : st.paused ? "pausado" : "ao vivo"
-  const dotColor: Color = st.paused ? "text-faint" : st.loading ? "status-warning" : "status-success"
+  const live = st.error ? "erro" : st.loading ? "sincronizando" : st.paused ? "pausado" : "ao vivo"
+  const dotColor: Color = st.error ? "status-danger" : st.paused ? "text-faint" : st.loading ? "status-warning" : "status-success"
   return ui.col({ px: 12, pt: 10, pb: 8, gap: 5, border: "border-weak", borderWidth: 1 }, [
     ui.row({ align: "center", gap: 8 }, [
       ui.text("BLACKBOX", { size: 11, weight: "semibold", mono: true, tracking: 2, color: "text-weak" }),
@@ -115,7 +115,9 @@ function header(view: View, st: PanelState, _ctx: WindowContext): UiNode {
           `${compactCount(totals.execs)} exec · ${compactCount(totals.calls)} chamadas · ${formatMs(totals.ms)} · ${formatBytes(totals.bytesOut)} · ${formatCost(session?.cost ?? 0)} · ${formatTokens((session?.tokensInput ?? 0) + (session?.tokensOutput ?? 0))} tokens`,
           { size: 11, color: "text-weak", mono: true, truncate: true },
         )
-      : ui.text("sem dados carregados ainda", { size: 11, color: "text-faint", mono: true }),
+      : st.error
+        ? null
+        : ui.text("sem dados carregados ainda", { size: 11, color: "text-faint", mono: true }),
     st.error
       ? ui.frame({ fill: "status-danger-bg", radius: 4, px: 8, py: 5, border: "status-danger", borderWidth: 1 }, [
           ui.row({ gap: 6, align: "center" }, [
@@ -567,7 +569,9 @@ function footer(view: View, st: PanelState, ctx: WindowContext): UiNode {
         ? `${compactCount(totals.single)} únicas · ${compactCount(totals.parallel)} paralelas · ${compactCount(totals.gates)} gates`
         : st.loading
           ? "sincronizando..."
-          : "sem dados",
+          : st.error
+            ? "erro de leitura"
+            : "sem dados",
       { size: TYPE.label, color: "text-weak", mono: true, truncate: true, grow: 1 },
     ),
     st.updated
