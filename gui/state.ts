@@ -523,6 +523,7 @@ export function closeMetricRun(st: PanelState): void {
 export function stepMetricRun(st: PanelState, delta: number): void {
   if (!st.metricRun || st.metricOrder.length === 0) return
   const index = st.metricOrder.indexOf(st.metricRun)
+  if (index === -1) return
   const next = st.metricOrder[(index + delta + st.metricOrder.length) % st.metricOrder.length]
   if (next) st.metricRun = next
   st.changed.Fire()
