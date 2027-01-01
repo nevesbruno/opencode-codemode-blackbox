@@ -85,7 +85,7 @@ export function loopAlert(runs: readonly RunForLoop[]): LoopAlert | null {
     if (!target || run.loops > target.loops) target = run
   }
   if (!target) return null
-  return { count: target.loops, runId: target.id, label: actionLabel(target.label) || "execução" }
+  return { count: target.loops, runId: target.id, label: actionLabel(target.label) || "run" }
 }
 
 export function maxCallsRun(runs: readonly Pick<Run, "id" | "calls">[], maxCalls: number): string | null {
@@ -110,8 +110,8 @@ export function errorAlert(runs: readonly RunForError[]): ErrorAlert | null {
   if (!run) return null
   return {
     runId: run.id,
-    label: actionLabel(run.label) || "execução",
-    message: run.error?.trim() || "erro na execução",
+    label: actionLabel(run.label) || "run",
+    message: run.error?.trim() || "run error",
   }
 }
 
@@ -138,7 +138,7 @@ export function durationBars(runs: readonly Run[], limit = 120): DurationBar[] {
     if (run.ms !== null && Number.isFinite(run.ms) && run.ms > max) max = run.ms
   }
   return slice.map((run) => {
-    const label = actionLabel(run.label) || "execução"
+    const label = actionLabel(run.label) || "run"
     return {
       id: run.id,
       height: durationScale(run.ms, max),

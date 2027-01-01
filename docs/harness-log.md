@@ -1,5 +1,5 @@
 # Harness log
 
-| data | mudança | métrica antes | métrica depois | status |
+| date | change | metric before | metric after | status |
 | --- | --- | --- | --- | --- |
-| 2026-12-08 | nudge de gate em edição de código | 500 de 572 scripts de edição sem gate em 14 dias | pendente | pendente |
+| 2026-12-08 | gate nudge on code edit | 500 of 572 edit scripts without gate in 14 days | pending | pending |

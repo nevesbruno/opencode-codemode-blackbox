@@ -37,7 +37,7 @@ const TOTALS = {
 }
 
 describe("homeStats", () => {
-  test("kpis derivados dos totais e das execuções", () => {
+  test("kpis derived from totals and runs", () => {
     const stats = homeStats(TOTALS, [
       run({ id: "a", ms: 1200, bytesOut: 2048, calls: 2 }),
       run({ id: "b", ms: 8400, bytesOut: 22_800, calls: 5 }),
@@ -58,7 +58,7 @@ describe("homeStats", () => {
     expect(stats.maxCalls).toBe(5)
   })
 
-  test("mediana e maximo de chamadas vem dos totais da sessao", () => {
+  test("median and max calls come from session totals", () => {
     const stats = homeStats(
       { execs: 4, single: 1, errors: 0, loops: 0, truncs: 0, bytesOut: 0, ms: 0, medianCalls: 2.5, maxCalls: 9 },
       [run({ id: "a", calls: 1 }), run({ id: "b", calls: 3 })],
@@ -67,7 +67,7 @@ describe("homeStats", () => {
     expect(stats.maxCalls).toBe(9)
   })
 
-  test("sessão vazia não divide por zero", () => {
+  test("empty session does not divide by zero", () => {
     const stats = homeStats({ execs: 0, single: 0, errors: 0, loops: 0, truncs: 0, bytesOut: 0, ms: 0 }, [])
     expect(stats.singleShare).toBe(0)
     expect(stats.averageMs).toBe(0)
@@ -79,38 +79,38 @@ describe("homeStats", () => {
 })
 
 describe("loopAlert", () => {
-  test("aponta a execução com mais loops e usa a contagem dela", () => {
+  test("points to the run with most loops and uses its count", () => {
     const runs = [
       run({ id: "a", loops: 0 }),
-      run({ id: "b", loops: 2, label: "edit billing.ts · 4 chamadas" }),
+      run({ id: "b", loops: 2, label: "edit billing.ts · 4 calls" }),
       run({ id: "c", loops: 1, label: "edit invoice.ts" }),
     ]
     expect(loopAlert(runs)).toEqual({ count: 2, runId: "b", label: "edit billing.ts" })
   })
 
-  test("alerta usa o loop da linha que abre", () => {
+  test("alert uses the loop of the row it opens", () => {
     const runs = [run({ id: "a", loops: 1, label: "edit a" }), run({ id: "b", loops: 1, label: "edit b" })]
     expect(loopAlert(runs)).toEqual({ count: 1, runId: "a", label: "edit a" })
   })
 
-  test("sem loop não há alerta", () => {
+  test("no loop means no alert", () => {
     expect(loopAlert([run({ id: "a", loops: 0 })])).toBeNull()
   })
 })
 
 describe("maxCallsRun", () => {
-  test("escolhe a execucao com mais chamadas", () => {
+  test("chooses the run with most calls", () => {
     const runs = [run({ id: "a", calls: 2 }), run({ id: "b", calls: 8 }), run({ id: "c", calls: 1 })]
     expect(maxCallsRun(runs, 8)).toBe("b")
   })
 
-  test("sem execucoes nao ha alvo", () => {
+  test("no runs means no target", () => {
     expect(maxCallsRun([], 0)).toBeNull()
   })
 })
 
 describe("errorAlert", () => {
-  test("aponta a primeira execução com erro", () => {
+  test("points to the first run with an error", () => {
     const runs = [
       run({ id: "a", status: "completed" }),
       run({ id: "b", status: "error", error: "Tool execution interrupted", label: "execute" }),
@@ -118,13 +118,13 @@ describe("errorAlert", () => {
     expect(errorAlert(runs)).toEqual({ runId: "b", label: "execute", message: "Tool execution interrupted" })
   })
 
-  test("sem erro não há alerta", () => {
+  test("no error means no alert", () => {
     expect(errorAlert([run({ id: "a", status: "completed", error: null })])).toBeNull()
   })
 })
 
 describe("durationBars", () => {
-  test("escala proporcional pela raiz com piso de 8", () => {
+  test("square-root proportional scale with floor of 8", () => {
     expect(durationScale(8400, 8400)).toBe(100)
     expect(durationScale(0, 8400)).toBe(8)
     expect(durationScale(null, 8400)).toBe(8)
@@ -132,11 +132,11 @@ describe("durationBars", () => {
     expect(durationScale(8400, 0)).toBe(8)
   })
 
-  test("ordem cronológica e profundidade do limite", () => {
+  test("chronological order and limit depth", () => {
     const runs = [
-      run({ id: "c", ms: 8400, kind: "verify", label: "bun test · 2 chamadas" }),
+      run({ id: "c", ms: 8400, kind: "verify", label: "bun test · 2 calls" }),
       run({ id: "b", ms: 2100, kind: "edit", label: "edit billing.ts" }),
-      run({ id: "a", ms: 525, kind: "discover", status: "error", label: "rg cobrança" }),
+      run({ id: "a", ms: 525, kind: "discover", status: "error", label: "rg billing" }),
     ]
     const bars = durationBars(runs)
     expect(bars.map((bar) => bar.id)).toEqual(["a", "b", "c"])
@@ -149,10 +149,10 @@ describe("durationBars", () => {
 })
 
 describe("formatMsParts", () => {
-  test("separa número e unidade", () => {
+  test("separates number and unit", () => {
     expect(formatMsParts(9_500)).toEqual({ number: "9,5", unit: "s" })
     expect(formatMsParts(42_100)).toEqual({ number: "42", unit: "s" })
     expect(formatMsParts(180)).toEqual({ number: "180", unit: "ms" })
-    expect(formatMsParts(null)).toEqual({ number: "em curso", unit: "" })
+    expect(formatMsParts(null)).toEqual({ number: "in progress", unit: "" })
   })
 })

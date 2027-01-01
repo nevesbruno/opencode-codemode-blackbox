@@ -171,8 +171,8 @@ async def test_ui_flow():
         after = await cdp.eval(
             "(() => ({ msgs: document.querySelectorAll('.bb-adv-msg').length, kind: document.querySelector('.bb-adv-triage-kind')?.textContent, chip: document.querySelector('.bb-adv-triage-chip')?.textContent, issue: !!document.querySelector('.bb-adv-issue'), calls: window.__bbChatCalls ?? 0 }))()"
         )
-        await send_text(cdp, "Crie uma issue para melhorar esse script e reduzir chamadas repetidas.")
-        pedido = await cdp.eval(
+        await send_text(cdp, "Create an issue to improve this script and reduce repeated calls.")
+        request = await cdp.eval(
             "(() => ({ msgs: document.querySelectorAll('.bb-adv-msg').length, kinds: [...document.querySelectorAll('.bb-adv-triage-kind')].map((e) => e.textContent), issue: document.querySelector('.bb-adv-issue-title')?.textContent, label: document.querySelector('.bb-adv-issue-label')?.textContent, chip: document.querySelector('.bb-adv-triage-chip')?.textContent }))()"
         )
         await cdp.eval("document.querySelector('.bb-adv-issue .bb-adv-copy')?.click()")
@@ -183,20 +183,20 @@ async def test_ui_flow():
         )
         check(
             "ui empty",
-            empty["suggestions"] == 3 and empty["input"] and empty["chip"] == "execução + 0 mensagens",
+            empty["suggestions"] == 3 and empty["input"] and empty["chip"] == "run + 0 messages",
             f"{empty}",
         )
         check(
             "ui receive",
-            after["msgs"] == 2 and after["kind"] == "DÚVIDA" and after["chip"] == "execução + 2 mensagens" and not after["issue"] and after["calls"] == 1,
+            after["msgs"] == 2 and after["kind"] == "QUESTION" and after["chip"] == "run + 2 messages" and not after["issue"] and after["calls"] == 1,
             f"{after}",
         )
         check(
-            "ui pedido issue",
-            pedido["msgs"] == 4 and pedido["kinds"] == ["DÚVIDA", "PEDIDO"] and bool(pedido["issue"]) and pedido["label"] == "feature" and pedido["chip"] == "execução + 4 mensagens" and url.startswith("https://github.com/nevesbruno/codemode-blackbox/issues/new?") and len(url) <= 7000,
-            f"{pedido} url_len={len(url)}",
+            "ui request issue",
+            request["msgs"] == 4 and request["kinds"] == ["QUESTION", "REQUEST"] and bool(request["issue"]) and request["label"] == "feature" and request["chip"] == "run + 4 messages" and url.startswith("https://github.com/nevesbruno/codemode-blackbox/issues/new?") and len(url) <= 7000,
+            f"{request} url_len={len(url)}",
         )
-        check("ui reset", reset["msgs"] == 0 and reset["chip"] == "execução + 0 mensagens" and reset["suggestions"] == 3, f"{reset}")
+        check("ui reset", reset["msgs"] == 0 and reset["chip"] == "run + 0 messages" and reset["suggestions"] == 3, f"{reset}")
     finally:
         await close_page(proc, cdp)
 
@@ -235,7 +235,7 @@ async def test_cancel():
     proc, cdp = await open_page(785, query="&live=1&panel=average")
     try:
         await open_detail(cdp)
-        await set_input(cdp, "Por que 2 chamadas?")
+        await set_input(cdp, "Why 2 calls?")
         await cdp.eval("document.querySelector('.bb-adv-triage-send').click()")
         await asyncio.sleep(0.03)
         thinking = await cdp.eval("!!document.querySelector('.bb-adv-triage-thinking')")
@@ -256,7 +256,7 @@ async def test_layout():
             try:
                 await open_detail(cdp)
                 await open_triage_if_narrow(cdp, width)
-                await send_text(cdp, "Crie uma issue para melhorar o fan-out e reduzir chamadas.")
+                await send_text(cdp, "Create an issue to improve fan-out and reduce calls.")
                 data = await cdp.eval(
                     "(() => { const o = document.querySelector('.bb-adv-overlay'); const d = document.querySelector('.bb-adv-detail');"
                     " const cols = document.querySelector('.bb-adv-detail-columns'); const tri = document.querySelector('.bb-adv-triage');"
@@ -289,12 +289,12 @@ async def capture_triage(width, theme, path):
         await close_page(proc, cdp)
 
 
-async def capture_pedido(path):
+async def capture_request(path):
     proc, cdp = await open_page(785, "dark", "&live=1&panel=average")
     try:
         await open_detail(cdp)
         await click_suggestion(cdp)
-        await send_text(cdp, "Crie uma issue para melhorar esse script e reduzir chamadas repetidas.")
+        await send_text(cdp, "Create an issue to improve this script and reduce repeated calls.")
         await cdp.eval("document.querySelector('.bb-adv-issue')?.scrollIntoView({ block: 'center' })")
         await asyncio.sleep(0.2)
         await cdp.shot(path)
@@ -305,15 +305,15 @@ async def capture_pedido(path):
 async def main():
     await test_ui_flow()
     await test_reopen_narrow()
-    await test_error("no_key", "Chave DeepSeek ausente.")
-    await test_error("timeout", "DeepSeek excedeu 30 s.")
+    await test_error("no_key", "DeepSeek key missing.")
+    await test_error("timeout", "DeepSeek timed out after 30 s.")
     await test_cancel()
     await test_layout()
 
     for theme in ("dark", "light"):
         await capture_triage(785, theme, OUT / f"final12-triage-785-{theme}.png")
     await capture_triage(380, "dark", OUT / "final12-triage-380-dark.png")
-    await capture_pedido(OUT / "final12-pedido-785-dark.png")
+    await capture_request(OUT / "final12-request-785-dark.png")
 
     LINES.append("ALL_OK" if not FAIL else "FAILURES=" + ",".join(FAIL))
     (OUT / "final12-check.txt").write_text("\n".join(LINES) + "\n")

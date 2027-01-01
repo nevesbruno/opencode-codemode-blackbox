@@ -1,19 +1,19 @@
-# Colaboração
+# Contributing
 
-Obrigado por contribuir com o `opencode-codemode-blackbox`.
+Thank you for contributing to `opencode-codemode-blackbox`.
 
-## Código de conduta
+## Code of conduct
 
-Espera-se respeito e colaboração técnica. Ofensas, assédio, discriminação ou
-exposição de dados pessoais são motivos para remoção da contribuição. Este
-projeto segue o [Contributor Covenant v2.1](https://www.contributor-covenant.org/pt-br/version/2/1/code_of_conduct/).
+Respect and technical collaboration are expected. Offenses, harassment, discrimination or
+exposure of personal data are grounds for removing the contribution. This
+project follows the [Contributor Covenant v2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
-## Processo
+## Process
 
-1. Abra uma issue descrevendo o problema ou a proposta antes de código novo.
-2. Crie uma branch a partir de `main` com prefixo curto (`feat/`, `fix/`, `docs/`, `chore/`).
-3. Escreva commits no formato Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`), em PT-BR quando o restante do histórico estiver em PT-BR.
-4. Rode os gates antes de abrir o PR:
+1. Open an issue describing the problem or proposal before new code.
+2. Create a branch from `main` with a short prefix (`feat/`, `fix/`, `docs/`, `chore/`).
+3. Write commits in Conventional Commits format (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`), in English.
+4. Run the gates before opening the PR:
 
 ```bash
 bun test
@@ -21,10 +21,10 @@ bun run typecheck
 bun run validate:gui
 ```
 
-5. Toda mudança de comportamento, contrato ou API atualiza a documentação no mesmo PR: `README.md`, `docs/` e `CHANGELOG.md`.
-6. O PR sai como draft ou com descrição explicando motivação, mudança, evidências dos gates e riscos.
-7. Toda contribuição passa por revisão de um agente diferente do autor antes do merge.
+5. Every behavior, contract or API change updates documentation in the same PR: `README.md`, `docs/` and `CHANGELOG.md`.
+6. The PR is opened as draft or with a description explaining motivation, change, gate evidence and risks.
+7. Every contribution is reviewed by an agent other than the author before merge.
 
-## Licença
+## License
 
-Ao contribuir, você concorda que sua contribuição será licenciada sob a [licença MIT](LICENSE).
+By contributing, you agree that your contribution will be licensed under the [MIT license](LICENSE).

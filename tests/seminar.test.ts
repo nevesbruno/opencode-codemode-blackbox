@@ -56,31 +56,31 @@ function insight(index: number, text: string): string {
   })
 }
 
-describe("seminário", () => {
-  test("seis insights de espera fixa apontam o balde e os runs", () => {
+describe("seminar", () => {
+  test("six fixed-wait insights point to the bucket and runs", () => {
     const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
     const insightsPath = join(dir, "insights.jsonl")
     const dbPath = join(dir, "opencode.db")
     try {
-      writeFileSync(insightsPath, Array.from({ length: 6 }, (_, index) => insight(index + 1, "espera fixa no script")).join("\n"))
+      writeFileSync(insightsPath, Array.from({ length: 6 }, (_, index) => insight(index + 1, "fixed wait in script")).join("\n"))
       makeDb(dbPath, [
         { id: "run_1", created: NOW.getTime() - DAY, calls: 1, script: "await tools.read({ path: 'a' })", gate: false },
       ])
       const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
       expect(result.mode).toBe("insights")
-      expect(result.leader).toBe("espera fixa")
-      expect(result.content).toContain("espera fixa (6)")
-      expect(result.content).toContain("6 ocorrências")
+      expect(result.leader).toBe("fixed wait")
+      expect(result.content).toContain("fixed wait (6)")
+      expect(result.content).toContain("6 occurrences")
       expect(result.content).toContain("run_1")
-      expect(result.content).toContain("Mudança candidata")
+      expect(result.content).toContain("Candidate change")
       expect(result.path.endsWith("2026-12-07.md")).toBe(true)
-      expect(result.content).not.toContain("Abortos na janela")
+      expect(result.content).not.toContain("Aborts in window")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  test("execute abortado fica fora das métricas e a linha de abortos aparece", () => {
+  test("aborted execute stays out of metrics and the aborts line appears", () => {
     const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
     const insightsPath = join(dir, "insights.jsonl")
     const dbPath = join(dir, "opencode.db")
@@ -98,14 +98,14 @@ describe("seminário", () => {
         },
       ])
       const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
-      expect(result.content).toContain("Abortos na janela: 1 (fora das métricas).")
+      expect(result.content).toContain("Aborts in window: 1 (outside metrics).")
       expect(result.content).toContain("| build | 1 | 0 | 0% | 0% | 0% | 0% | 2,0 | 0 |")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  test("sem insights cai para análise direta de scripts", () => {
+  test("without insights falls back to direct script analysis", () => {
     const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
     const insightsPath = join(dir, "insights.jsonl")
     const dbPath = join(dir, "opencode.db")
@@ -123,19 +123,19 @@ describe("seminário", () => {
       )
       const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
       expect(result.mode).toBe("scripts")
-      expect(result.content).toContain("Análise direta de scripts")
-      expect(result.content).toContain("edição sem gate")
+      expect(result.content).toContain("Direct script analysis")
+      expect(result.content).toContain("edit without gate")
       expect(result.content).toContain("edit_0")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  test("menos de 3 ocorrências não propõe mudança", () => {
+  test("fewer than 3 occurrences does not propose change", () => {
     const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
     const insightsPath = join(dir, "insights.jsonl")
     try {
-      writeFileSync(insightsPath, [insight(1, "espera fixa"), insight(2, "espera fixa")].join("\n"))
+      writeFileSync(insightsPath, [insight(1, "fixed wait"), insight(2, "fixed wait")].join("\n"))
       const result = runSeminar({
         insightsPath,
         dbPath: join(dir, "missing.db"),
@@ -144,14 +144,14 @@ describe("seminário", () => {
       })
       expect(result.mode).toBe("insights")
       expect(result.leader).toBeNull()
-      expect(result.content).toContain("Sem padrão dominante")
-      expect(result.content).not.toContain("Mudança candidata")
+      expect(result.content).toContain("No dominant pattern")
+      expect(result.content).not.toContain("Candidate change")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  test("edição sem gate conta de 1 a 4 chamadas e ignora quem tem gate", () => {
+  test("edit without gate counts 1 to 4 calls and ignores gated runs", () => {
     const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
     const insightsPath = join(dir, "insights.jsonl")
     const dbPath = join(dir, "opencode.db")
@@ -191,15 +191,15 @@ describe("seminário", () => {
       ])
       const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
       expect(result.mode).toBe("scripts")
-      expect(result.content).toContain("edição sem gate (4)")
-      expect(result.content).not.toContain("duas chamadas")
-      expect(result.leader).toBe("edição sem gate")
+      expect(result.content).toContain("edit without gate (4)")
+      expect(result.content).not.toContain("two sequential calls")
+      expect(result.leader).toBe("edit without gate")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
   })
 
-  test("dois scripts de edição sem gate não formam padrão dominante", () => {
+  test("two edit scripts without gate do not form a dominant pattern", () => {
     const dir = mkdtempSync(join(tmpdir(), "bb-seminar-"))
     const insightsPath = join(dir, "insights.jsonl")
     const dbPath = join(dir, "opencode.db")
@@ -212,7 +212,7 @@ describe("seminário", () => {
       const result = runSeminar({ insightsPath, dbPath, outDir: join(dir, "seminar"), now: NOW })
       expect(result.mode).toBe("scripts")
       expect(result.leader).toBeNull()
-      expect(result.content).toContain("Sem padrão dominante")
+      expect(result.content).toContain("No dominant pattern")
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

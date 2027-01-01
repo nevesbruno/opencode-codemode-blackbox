@@ -112,18 +112,18 @@ async def open_sheet(cdp):
         " return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()"
     )
     if not point:
-        raise RuntimeError("ponto do run não encontrado")
+        raise RuntimeError("run point not found")
     await cdp.click(point["x"], point["y"])
     await wait_for(cdp, "!!document.querySelector('.bb-adv-bubble')")
     await cdp.eval("document.querySelector('.bb-adv-bubble')?.click()")
     if not await wait_for(cdp, "!!document.querySelector('.bb-adv-sheet')", 5):
-        raise RuntimeError("folha não abriu")
+        raise RuntimeError("sheet did not open")
 
 
 async def ask(cdp):
     await cdp.eval("document.querySelector('.bb-adv-suggestion')?.click()")
     if not await wait_for(cdp, "document.querySelectorAll('.bb-adv-msg').length >= 2", 30):
-        raise RuntimeError("resposta do mock não chegou")
+        raise RuntimeError("mock response did not arrive")
 
 
 async def geometry(cdp):
@@ -190,7 +190,7 @@ async def test_sheet(width, theme, expected_w, expected_h):
             and strip["stripH"] == 32
             and strip["headerSpread"] <= 30
             and not strip["headerOver"]
-            and strip["chips"][:4] == ["2 chamadas", "read", "memory", "135 ms"]
+            and strip["chips"][:4] == ["2 calls", "read", "memory", "135 ms"]
             and not strip["gate"]
         )
         check(f"sheet {width} {theme}", ok, f"geo={geo} strip={strip} render={state}")
@@ -217,7 +217,7 @@ async def test_expand():
             and back["left"] == before["left"]
             and back["top"] == before["top"]
         )
-        check("expandir e voltar", ok, f"before={before['w']}x{before['h']} expanded={expanded['w']}x{expanded['h']} back={back['left']},{back['top']}")
+        check("expand and back", ok, f"before={before['w']}x{before['h']} expanded={expanded['w']}x{expanded['h']} back={back['left']},{back['top']}")
     finally:
         await close_page(proc, cdp)
 
@@ -260,9 +260,9 @@ def test_real_log():
             and len(re.findall(r"`[^`]+`", reply)) >= 1
             and max_sentences <= 3
         )
-        check("chamada real", ok, f"secoes={reply.count('## ')} itens={len(items)} inline={len(re.findall(r'`[^`]+`', reply))} max_frases={max_sentences}")
+        check("real call", ok, f"sections={reply.count('## ')} items={len(items)} inline={len(re.findall(r'`[^`]+`', reply))} max_sentences={max_sentences}")
         return
-    check("chamada real", True, "log ausente, pulado")
+    check("real call", True, "log missing, skipped")
 
 
 async def main():

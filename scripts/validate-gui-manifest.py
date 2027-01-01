@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Valida plugin.toml (raiz) contra o plugin.schema.json do contrato de GUI."""
+"""Validates plugin.toml (root) against the GUI contract plugin.schema.json."""
 import json
 import re
 import sys
@@ -30,21 +30,21 @@ def check(value, spec, path):
         expected = TYPES[kind]
         wrong_bool = kind in ("number", "integer") and isinstance(value, bool)
         if not isinstance(value, expected) or wrong_bool:
-            errors.append(f"{path}: esperado {kind}, veio {type(value).__name__}")
+            errors.append(f"{path}: expected {kind}, got {type(value).__name__}")
             return
     if "enum" in spec and value not in spec["enum"]:
-        errors.append(f"{path}: {value!r} fora de {spec['enum']}")
+        errors.append(f"{path}: {value!r} outside {spec['enum']}")
     if isinstance(value, str) and "pattern" in spec and not re.search(spec["pattern"], value):
-        errors.append(f"{path}: {value!r} não casa com {spec['pattern']}")
+        errors.append(f"{path}: {value!r} does not match {spec['pattern']}")
     if isinstance(value, dict):
         for key in spec.get("required", []):
             if key not in value:
-                errors.append(f"{path}: falta {key}")
+                errors.append(f"{path}: missing {key}")
         props = spec.get("properties", {})
         if spec.get("additionalProperties") is False:
             for key in value:
                 if key not in props:
-                    errors.append(f"{path}: chave extra {key}")
+                    errors.append(f"{path}: extra key {key}")
         for key, sub in props.items():
             if key in value:
                 check(value[key], sub, f"{path}.{key}")
@@ -52,7 +52,7 @@ def check(value, spec, path):
         if spec.get("uniqueItems"):
             seen = [json.dumps(item, sort_keys=True) for item in value]
             if len(seen) != len(set(seen)):
-                errors.append(f"{path}: itens repetidos")
+                errors.append(f"{path}: repeated items")
         if "items" in spec:
             for index, item in enumerate(value):
                 check(item, spec["items"], f"{path}[{index}]")
@@ -62,4 +62,4 @@ check(manifest, schema, "plugin")
 if errors:
     print("\n".join(errors))
     sys.exit(1)
-print(f"plugin.toml válido: id={manifest['id']} contract={manifest['contract']} capabilities={manifest.get('capabilities')}")
+print(f"plugin.toml valid: id={manifest['id']} contract={manifest['contract']} capabilities={manifest.get('capabilities')}")

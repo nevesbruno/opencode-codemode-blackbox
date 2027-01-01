@@ -4,7 +4,7 @@ name = "Blackbox"
 version = "0.8.19"
 contract = "1.22"
 entry = "gui/init.ts"
-description = "Painel de execuções do Code Mode no OpenCode Desktop"
+description = "Code Mode run panel in OpenCode Desktop"
 capabilities = ["server-rpc"]
 license = "MIT"
 [[stores]]

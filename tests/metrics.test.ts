@@ -17,22 +17,22 @@ import {
   type MetricsTotals,
 } from "../gui/lib/metrics-model"
 
-describe("média móvel", () => {
-  test("usa as últimas 20 execuções", () => {
+describe("moving average", () => {
+  test("uses the last 20 runs", () => {
     const values = Array.from({ length: 25 }, (_, index) => index + 1)
     expect(latestAverage(values, 20)).toBeCloseTo(10.5)
   })
 
-  test("usa o que existe quando há menos de 20", () => {
+  test("uses what exists when there are fewer than 20", () => {
     expect(latestAverage([2, 4, 6], 20)).toBe(4)
   })
 
-  test("devolve zero sem execuções", () => {
+  test("returns zero with no runs", () => {
     expect(latestAverage([], 20)).toBe(0)
     expect(movingAverageSeries([], 10)).toEqual([])
   })
 
-  test("a série expande até encher a janela", () => {
+  test("the series expands until filling the window", () => {
     const values = Array.from({ length: 12 }, (_, index) => index + 1)
     const series = movingAverageSeries(values, 10)
     expect(series[0]).toBe(1)
@@ -43,7 +43,7 @@ describe("média móvel", () => {
 })
 
 describe("buckets", () => {
-  test("a soma fecha com execs", () => {
+  test("the sum matches execs", () => {
     const totals: MetricsTotals = {
       execs: 10,
       calls: 21,
@@ -59,7 +59,7 @@ describe("buckets", () => {
     expect(callBuckets(totals).reduce((sum, bucket) => sum + bucket.count, 0)).toBe(totals.execs)
   })
 
-  test("a saída usa as quatro faixas", () => {
+  test("output uses the four ranges", () => {
     const rows = outputBuckets([
       { bytesOut: 512 },
       { bytesOut: 2048 },
@@ -69,7 +69,7 @@ describe("buckets", () => {
     expect(rows.map((row) => row.count)).toEqual([1, 1, 1, 1])
   })
 
-  test("o ritmo separa erro, paralelo, única e múltipla", () => {
+  test("rhythm separates error, parallel, single and multi", () => {
     const runs = [
       { calls: 1, loops: 0, parallel: false, status: "completed", created: 1 },
       { calls: 2, loops: 0, parallel: false, status: "completed", created: 2 },
@@ -83,8 +83,8 @@ describe("buckets", () => {
   })
 })
 
-describe("formatação pt-BR", () => {
-  test("média, taxa e bytes", () => {
+describe("number formatting", () => {
+  test("average, rate and bytes", () => {
     expect(formatAverage(2.4)).toBe("2,4")
     expect(formatAverage(2)).toBe("2,0")
     expect(formatPercent(46.7)).toBe("47%")
@@ -93,7 +93,7 @@ describe("formatação pt-BR", () => {
 })
 
 describe("RPC e SQL", () => {
-  test("buckets e totais concordam na mesma sessão", () => {
+  test("buckets and totals agree in the same session", () => {
     const dir = mkdtempSync(join(tmpdir(), "bb-metrics-"))
     const dbPath = join(dir, "metrics.db")
     const db = new Database(dbPath)
@@ -120,7 +120,7 @@ describe("RPC e SQL", () => {
       `)
       db.query(
         "INSERT INTO session_v2 (id, title, agent, parent_id, cost, tokens_input, tokens_output, time_updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      ).run("ses_test", "Sessão teste", "build", null, 0, 0, 0, 2000)
+      ).run("ses_test", "Test session", "build", null, 0, 0, 0, 2000)
 
       const callCounts = [0, 1, 2, 3, 4, 11]
       for (const [index, calls] of callCounts.entries()) {
