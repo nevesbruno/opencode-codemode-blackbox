@@ -356,7 +356,7 @@ function filterBar(view: View, st: PanelState, ctx: WindowContext): UiNode {
   ])
 }
 
-function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide: boolean, expanded?: Run | null): UiNode {
+function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide: boolean, expanded?: Run | null): UiNode | null {
   if (runs.length === 0) return emptyList(st)
   const items: Array<{ kind: "run" | "detail"; run: Run }> = []
   for (const run of runs) {
@@ -391,13 +391,10 @@ function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide:
   })
 }
 
-function emptyList(st: PanelState): UiNode {
+function emptyList(st: PanelState): UiNode | null {
+  if (st.error && !st.data) return null
   const text = !st.data
-    ? st.loading
-      ? "carregando execuções"
-      : st.error
-        ? "painel sem dados"
-        : "carregando execuções"
+    ? "carregando execuções"
     : st.data.totals.execs === 0
       ? "esta sessão não usou o code mode"
       : st.filter !== "all"
