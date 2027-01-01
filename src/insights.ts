@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, renameSync, statSync } from "node:fs"
 import { homedir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, isAbsolute, join } from "node:path"
 import type { ChatRequest, ChatResult } from "./chat"
 
 export interface InsightRecord {
@@ -25,7 +25,9 @@ const MAX_REPLY = 4096
 
 export function insightsPath(): string {
   const data = process.env.XDG_DATA_HOME?.trim()
-  if (data) return join(data, "opencode", "codemode-insights.jsonl")
+  if (data && isAbsolute(data) && !data.includes("\0") && !data.split(/[\\/]/).includes("..")) {
+    return join(data, "opencode", "codemode-insights.jsonl")
+  }
   return join(homedir(), ".local", "share", "opencode", "codemode-insights.jsonl")
 }
 
@@ -61,7 +63,7 @@ export function captureInsight(
     try {
       if (statSync(path).size >= maxBytes) renameSync(path, `${path}.1`)
     } catch {
-      // arquivo ainda não existe ou não pôde ser rotacionado
+      // file does not exist yet or could not be rotated
     }
     appendFileSync(path, `${JSON.stringify(record)}\n`)
     return true

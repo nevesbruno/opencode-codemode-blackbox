@@ -32,9 +32,9 @@ import {
 import { factsStrip, openDetail, runPanes } from "./detail"
 
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "todas" },
-  { id: "single", label: "1 chamada" },
-  { id: "errors", label: "erros" },
+  { id: "all", label: "all" },
+  { id: "single", label: "1 call" },
+  { id: "errors", label: "errors" },
 ]
 
 const PHASES: RunPhase[] = ["discover", "edit", "verify", "error", "neutral"]
@@ -87,7 +87,7 @@ function header(view: View, st: PanelState, _ctx: WindowContext): UiNode {
   const data = st.data
   const session = data?.session
   const totals = data?.totals
-  const live = st.loading ? "sincronizando" : st.paused ? "pausado" : "ao vivo"
+  const live = st.loading ? "syncing" : st.paused ? "paused" : "live"
   const dotColor: Color = st.paused ? "text-faint" : st.loading ? "status-warning" : "status-success"
   return ui.col({ px: 12, pt: 10, pb: 8, gap: 5, border: "border-weak", borderWidth: 1 }, [
     ui.row({ align: "center", gap: 8 }, [
@@ -96,8 +96,8 @@ function header(view: View, st: PanelState, _ctx: WindowContext): UiNode {
         ui.box({ w: 6, h: 6, radius: 3, fill: dotColor }),
         ui.text(live, { size: 10, mono: true, color: "text-faint" }),
       ]),
-      st.loading ? pill("sincronizando", { color: "status-warning", fill: "status-warning-bg" }) : null,
-      st.paused ? pill("pausado", { fill: "surface-2" }) : null,
+      st.loading ? pill("syncing", { color: "status-warning", fill: "status-warning-bg" }) : null,
+      st.paused ? pill("paused", { fill: "surface-2" }) : null,
       ui.spacer(),
     ]),
     ui.row({ align: "center", gap: 6, wrap: true }, [
@@ -108,20 +108,20 @@ function header(view: View, st: PanelState, _ctx: WindowContext): UiNode {
         grow: 1,
       }),
       session ? pill(session.agent, { mono: true }) : null,
-      session?.busy ? pill("ocupada", { color: "status-warning", fill: "status-warning-bg" }) : null,
+      session?.busy ? pill("busy", { color: "status-warning", fill: "status-warning-bg" }) : null,
     ]),
     totals
       ? ui.text(
-          `${compactCount(totals.execs)} exec · ${compactCount(totals.calls)} chamadas · ${formatMs(totals.ms)} · ${formatBytes(totals.bytesOut)} · ${formatCost(session?.cost ?? 0)} · ${formatTokens((session?.tokensInput ?? 0) + (session?.tokensOutput ?? 0))} tokens`,
+          `${compactCount(totals.execs)} exec · ${compactCount(totals.calls)} calls · ${formatMs(totals.ms)} · ${formatBytes(totals.bytesOut)} · ${formatCost(session?.cost ?? 0)} · ${formatTokens((session?.tokensInput ?? 0) + (session?.tokensOutput ?? 0))} tokens`,
           { size: 11, color: "text-weak", mono: true, truncate: true },
         )
-      : ui.text("sem dados carregados ainda", { size: 11, color: "text-faint", mono: true }),
+      : ui.text("no data loaded yet", { size: 11, color: "text-faint", mono: true }),
     st.error
       ? ui.frame({ fill: "status-danger-bg", radius: 4, px: 8, py: 5, border: "status-danger", borderWidth: 1 }, [
           ui.row({ gap: 6, align: "center" }, [
             ui.icon("warning", { size: 12, color: "status-danger" }),
             ui.text(st.error, { size: TYPE.label, color: "status-danger", grow: 1, wrap: true }),
-            button(view, "tentar de novo", () => refresh(_ctx, st), { variant: "ghost", size: "small" }),
+            button(view, "try again", () => refresh(_ctx, st), { variant: "ghost", size: "small" }),
           ]),
         ])
       : null,
@@ -198,16 +198,16 @@ function kpis(view: View, st: PanelState, stats: HomeStats, runs: Run[], wide: b
     ui.row({ gap: 8, align: "stretch" }, [
       kpiCard(
         view,
-        "EXECUÇÕES",
+        "RUNS",
         compactCount(stats.execs),
-        `· ${compactCount(stats.single)} únicas`,
-        `${formatPercent(stats.singleShare)} em 1 chamada`,
+        `· ${compactCount(stats.single)} unique`,
+        `${formatPercent(stats.singleShare)} in 1 call`,
       ),
       kpiCard(
         view,
-        "ERROS",
+        "ERRORS",
         compactCount(stats.errors),
-        `de ${compactCount(stats.execs)}`,
+        `of ${compactCount(stats.execs)}`,
         `${compactCount(stats.loops)} loops · ${compactCount(stats.truncs)} trunc`,
         stats.errors > 0 ? "status-danger" : undefined,
       ),
@@ -215,28 +215,28 @@ function kpis(view: View, st: PanelState, stats: HomeStats, runs: Run[], wide: b
     ui.row({ gap: 8, align: "stretch" }, [
       kpiCard(
         view,
-        "MEDIANA",
+        "MEDIAN",
         Number.isInteger(stats.medianCalls) ? compactCount(stats.medianCalls) : stats.medianCalls.toFixed(1).replace(".", ","),
-        "chamadas/exec",
-        "mediana de comandos por execução",
+        "calls/exec",
+        "median commands per run",
       ),
       kpiCard(
         view,
-        "MÁX CHAMADAS",
+        "MAX CALLS",
         compactCount(stats.maxCalls),
-        "chamadas",
-        "execução com mais chamadas",
+        "calls",
+        "run with most calls",
         undefined,
         maxRunId ? () => focusRun(st, maxRunId, wide) : undefined,
-        maxRunId ? "abrir a execução com mais chamadas" : undefined,
+        maxRunId ? "open the run with most calls" : undefined,
       ),
     ]),
   ])
 }
 
 function errorBanner(view: View, st: PanelState, alert: ErrorAlert | null, count: number, wide: boolean): UiNode {
-  const plural = count === 1 ? "erro" : "erros"
-  const text = alert ? `${compactCount(count)} ${plural} na sessão · ${alert.label}` : `${compactCount(count)} ${plural} na sessão`
+  const plural = count === 1 ? "error" : "errors"
+  const text = alert ? `${compactCount(count)} ${plural} in session · ${alert.label}` : `${compactCount(count)} ${plural} in session`
   return ui.frame(
     { fill: "status-danger-bg", border: "status-danger", borderWidth: 1, radius: 8, px: 10, py: 8 },
     [
@@ -248,7 +248,7 @@ function errorBanner(view: View, st: PanelState, alert: ErrorAlert | null, count
           truncate: true,
           help: alert?.message ?? text,
         }),
-        alert ? button(view, "ver execução", () => focusRun(st, alert.runId, wide), { variant: "ghost", size: "small" }) : null,
+        alert ? button(view, "view run", () => focusRun(st, alert.runId, wide), { variant: "ghost", size: "small" }) : null,
       ]),
     ],
   )
@@ -258,7 +258,7 @@ function loopSummaryBanner(count: number): UiNode {
   const plural = count === 1 ? "loop" : "loops"
   return ui.frame(
     { fill: "status-danger-bg", border: "status-danger", borderWidth: 1, radius: 8, px: 10, py: 8 },
-    [ui.text(`${compactCount(count)} ${plural} na sessão`, { size: TYPE.label, color: "status-danger", truncate: true })],
+    [ui.text(`${compactCount(count)} ${plural} in session`, { size: TYPE.label, color: "status-danger", truncate: true })],
   )
 }
 
@@ -268,14 +268,14 @@ function loopBanner(view: View, st: PanelState, alert: LoopAlert, wide: boolean)
     { fill: "status-danger-bg", border: "status-danger", borderWidth: 1, radius: 8, px: 10, py: 8 },
     [
       ui.row({ gap: 8, align: "center" }, [
-        ui.text(`${compactCount(alert.count)} ${plural} em ${alert.label}`, {
+        ui.text(`${compactCount(alert.count)} ${plural} in ${alert.label}`, {
           size: TYPE.label,
           color: "status-danger",
           grow: 1,
           truncate: true,
           help: alert.label,
         }),
-        button(view, "ver execução", () => focusRun(st, alert.runId, wide), { variant: "ghost", size: "small" }),
+        button(view, "view run", () => focusRun(st, alert.runId, wide), { variant: "ghost", size: "small" }),
       ]),
     ],
   )
@@ -288,7 +288,7 @@ function durationChart(view: View, st: PanelState, runs: Run[], wide: boolean): 
     { gap: 6, pad: 10, fill: "surface-1", border: "border-weak", borderWidth: 1, radius: 8 },
     [
       ui.row({ align: "center", gap: 6 }, [
-        ui.text("DURAÇÃO POR EXECUÇÃO", {
+        ui.text("DURATION BY RUN", {
           size: 10,
           mono: true,
           color: "text-faint",
@@ -296,10 +296,10 @@ function durationChart(view: View, st: PanelState, runs: Run[], wide: boolean): 
           grow: 1,
           truncate: true,
         }),
-        ui.text("cronológico", { size: 10, mono: true, color: "text-faint" }),
+        ui.text("chronological", { size: 10, mono: true, color: "text-faint" }),
       ]),
       bars.length === 0
-        ? ui.text("sem execuções ainda", { size: TYPE.label, color: "text-weak" })
+        ? ui.text("no runs yet", { size: TYPE.label, color: "text-weak" })
         : ui.row(
             { h: 54, gap, align: "end", w: "full" },
             bars.map((bar) =>
@@ -312,7 +312,7 @@ function durationChart(view: View, st: PanelState, runs: Run[], wide: boolean): 
                 corners: [2, 2, 0, 0],
                 help: bar.help,
                 role: "button",
-                label: `abrir ${bar.label}`,
+                label: `open ${bar.label}`,
                 onPress: view.Handler(() => focusRun(st, bar.id, wide)),
               }),
             ),
@@ -331,9 +331,9 @@ function durationChart(view: View, st: PanelState, runs: Run[], wide: boolean): 
 }
 
 function tapeHeading(_view: View, st: PanelState, shown: number, total: number): UiNode {
-  const count = st.filter === "all" ? `${compactCount(total)} execuções` : `${compactCount(shown)} de ${compactCount(total)}`
+  const count = st.filter === "all" ? `${compactCount(total)} runs` : `${compactCount(shown)} of ${compactCount(total)}`
   return ui.row({ px: 12, pt: 10, pb: 4, align: "center", gap: 8 }, [
-    ui.text("FITA RECENTE", { size: 10, mono: true, color: "text-faint", tracking: 1, grow: 1 }),
+    ui.text("RECENT TAPE", { size: 10, mono: true, color: "text-faint", tracking: 1, grow: 1 }),
     ui.text(count, { size: 10, mono: true, color: "text-faint" }),
   ])
 }
@@ -348,9 +348,9 @@ function filterBar(view: View, st: PanelState, ctx: WindowContext): UiNode {
         if (event.value) setFilter(ctx, st, event.value as Filter)
       }),
     }),
-    button(view, st.paused ? "retomar" : "pausar", () => togglePause(ctx, st), { variant: "ghost", size: "small" }),
-    button(view, "atualizar", () => refresh(ctx, st), { icon: "refresh", variant: "ghost", size: "small" }),
-    button(view, "métricas", () => openMetrics(ctx, st), { icon: "window-analytics", variant: "ghost", size: "small" }),
+    button(view, st.paused ? "resume" : "pause", () => togglePause(ctx, st), { variant: "ghost", size: "small" }),
+    button(view, "refresh", () => refresh(ctx, st), { icon: "refresh", variant: "ghost", size: "small" }),
+    button(view, "metrics", () => openMetrics(ctx, st), { icon: "window-analytics", variant: "ghost", size: "small" }),
   ])
 }
 
@@ -392,18 +392,18 @@ function list(view: View, st: PanelState, ctx: WindowContext, runs: Run[], wide:
 function emptyList(st: PanelState): UiNode {
   const text = !st.data
     ? st.loading
-      ? "carregando execuções"
+      ? "loading runs"
       : st.error
-        ? "painel sem dados"
-        : "carregando execuções"
+        ? "panel has no data"
+        : "loading runs"
     : st.data.totals.execs === 0
-      ? "esta sessão não usou o code mode"
+      ? "this session did not use code mode"
       : st.filter !== "all"
-        ? "nenhum execute com esse filtro"
-        : "nada gravado ainda"
+        ? "no execute with this filter"
+        : "nothing recorded yet"
   return ui.col({ pad: 16, gap: 4, center: true }, [
     ui.text(text, { size: TYPE.meta, color: "text-weak", textAlign: "center" }),
-    !st.data && st.loading ? ui.text("sincronizando a sessão...", { size: TYPE.label, color: "text-faint" }) : null,
+    !st.data && st.loading ? ui.text("syncing session...", { size: TYPE.label, color: "text-faint" }) : null,
   ])
 }
 
@@ -428,7 +428,7 @@ function runRow(view: View, st: PanelState, ctx: WindowContext, run: Run, wide: 
       ui.box({ w: 2, h: 30, radius: 1, fill: phaseColor(phase, view.dark) }),
       ui.col({ grow: 1, minW: 0, gap: 2 }, [
         ui.row({ gap: 6, align: "center" }, [
-          ui.text(actionLabel(run.label) || "execução", {
+          ui.text(actionLabel(run.label) || "run", {
             size: TYPE.body,
             weight: "medium",
             truncate: true,
@@ -437,7 +437,7 @@ function runRow(view: View, st: PanelState, ctx: WindowContext, run: Run, wide: 
           ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }),
         ]),
         ui.row({ gap: 5, align: "center", wrap: true }, [
-          ui.text(`${compactCount(run.calls)} ${run.calls === 1 ? "chamada" : "chamadas"}`, {
+          ui.text(`${compactCount(run.calls)} ${run.calls === 1 ? "call" : "calls"}`, {
             size: TYPE.meta,
             color: "text-weak",
           }),
@@ -445,7 +445,7 @@ function runRow(view: View, st: PanelState, ctx: WindowContext, run: Run, wide: 
           ui.text(formatMs(run.ms), { size: TYPE.meta, color: "text-weak", mono: true }),
           ui.text("·", { size: TYPE.meta, color: "text-faint" }),
           ui.text(formatBytes(run.bytesOut), { size: TYPE.meta, color: "text-weak", mono: true }),
-          run.parallel ? pill("paralelo", { fill: "status-warning-bg", color: "status-warning" }) : null,
+          run.parallel ? pill("parallel", { fill: "status-warning-bg", color: "status-warning" }) : null,
           run.loops > 0 ? pill("loop") : null,
           run.gate ? pill("gate", { color: "status-success" }) : null,
           run.trunc ? pill("trunc", { color: "status-warning" }) : null,
@@ -458,8 +458,8 @@ function runRow(view: View, st: PanelState, ctx: WindowContext, run: Run, wide: 
 
 function emptyDetail(): UiNode {
   return ui.col({ w: "full", h: "full", center: true, gap: 4, pad: 16 }, [
-    ui.text("selecione uma execução", { size: TYPE.meta, color: "text-weak" }),
-    ui.text("o detalhe aparece aqui", { size: TYPE.label, color: "text-faint" }),
+    ui.text("select a run", { size: TYPE.meta, color: "text-weak" }),
+    ui.text("the detail appears here", { size: TYPE.label, color: "text-faint" }),
   ])
 }
 
@@ -480,7 +480,7 @@ function detailCard(view: View, st: PanelState, ctx: WindowContext, run: Run, wi
     [
       ui.row({ align: "center", gap: 6 }, [
         ui.box({ w: 3, h: 20, radius: 1, fill: phaseColor(phase, view.dark) }),
-        ui.text(actionLabel(run.label) || "execução", {
+        ui.text(actionLabel(run.label) || "run", {
           size: TYPE.title,
           weight: "semibold",
           truncate: true,
@@ -488,14 +488,14 @@ function detailCard(view: View, st: PanelState, ctx: WindowContext, run: Run, wi
         }),
         pill(run.status, { color: run.status === "error" ? "status-danger" : "text-weak" }),
         ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }),
-        button(view, "fechar", () => clearSelection(st, wide), { icon: "close", variant: "ghost" }),
+        button(view, "close", () => clearSelection(st, wide), { icon: "close", variant: "ghost" }),
       ]),
       factsStrip(view, st, ctx, run, true),
       runPanes(view, st, ctx, run),
       ui.row({ gap: 6, align: "center", wrap: true }, [
-        button(view, "expandir", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand", variant: "ghost" }),
-        button(view, "métricas", () => openMetrics(ctx, st), { icon: "window-analytics" }),
-        button(view, "triagem", () => openTriage(ctx, st, run.id), { icon: "speech-bubble" }),
+        button(view, "expand", () => openDetail(ctx, st.sessionId, run.id), { icon: "expand", variant: "ghost" }),
+        button(view, "metrics", () => openMetrics(ctx, st), { icon: "window-analytics" }),
+        button(view, "triage", () => openTriage(ctx, st, run.id), { icon: "speech-bubble" }),
         ui.spacer(),
         triageBubble(view, st, ctx, run),
       ]),
@@ -515,7 +515,7 @@ function triageBubble(view: View, st: PanelState, ctx: WindowContext, run: Run):
       press: "accent-subtle",
       center: true,
       shrink: true,
-      label: "abrir triagem da execução",
+      label: "open run triage",
       role: "button",
       onPress: view.Handler(() => openTriage(ctx, st, run.id)),
     },
@@ -536,12 +536,12 @@ function children(view: View, st: PanelState): UiNode {
   return ui.col({ border: "border-weak", borderWidth: 1, maxH: 180, scrollY: true }, [
     ui.row({ px: 10, py: 6, align: "center", gap: 6 }, [
       ui.icon("chevron-down", { size: 12, color: "text-faint" }),
-      ui.text("subagentes diretos", { size: TYPE.label, color: "text-weaker", weight: "medium", grow: 1 }),
+      ui.text("direct subagents", { size: TYPE.label, color: "text-weaker", weight: "medium", grow: 1 }),
       ui.text(`${compactCount(items.length)}`, { size: TYPE.label, color: "text-faint", mono: true }),
-      button(view, "fechar", () => toggleChildren(st), { variant: "ghost" }),
+      button(view, "close", () => toggleChildren(st), { variant: "ghost" }),
     ]),
     items.length === 0
-      ? ui.text("nenhum subagente nesta sessão", { size: TYPE.meta, color: "text-weak", pad: 10 })
+      ? ui.text("no subagent in this session", { size: TYPE.meta, color: "text-weak", pad: 10 })
       : null,
     ...items.map((child) =>
       ui.col({ key: child.id, px: 10, py: 5, gap: 1, border: "border-weak", borderWidth: 1 }, [
@@ -550,7 +550,7 @@ function children(view: View, st: PanelState): UiNode {
           pill(child.agent, { mono: true }),
         ]),
         ui.text(
-          `${compactCount(child.execs)} execuções · ${compactCount(child.single)} com 1 chamada · ${compactCount(child.errors)} erros · ${formatBytes(child.bytesOut)}`,
+          `${compactCount(child.execs)} runs · ${compactCount(child.single)} with 1 call · ${compactCount(child.errors)} errors · ${formatBytes(child.bytesOut)}`,
           { size: TYPE.label, color: "text-weak", truncate: true },
         ),
       ]),
@@ -564,17 +564,17 @@ function footer(view: View, st: PanelState, ctx: WindowContext): UiNode {
   return ui.row({ h: 26, px: 12, align: "center", gap: 8, border: "border-weak", borderWidth: 1 }, [
     ui.text(
       totals
-        ? `${compactCount(totals.single)} únicas · ${compactCount(totals.parallel)} paralelas · ${compactCount(totals.gates)} gates`
+        ? `${compactCount(totals.single)} unique · ${compactCount(totals.parallel)} parallel · ${compactCount(totals.gates)} gates`
         : st.loading
           ? "sincronizando..."
-          : "sem dados",
+          : "no data",
       { size: TYPE.label, color: "text-weak", mono: true, truncate: true, grow: 1 },
     ),
     st.updated
-      ? ui.text(`há ${formatAge(st.updated, now)}`, { size: TYPE.label, color: "text-faint", mono: true })
+      ? ui.text(`${formatAge(st.updated, now)} ago`, { size: TYPE.label, color: "text-faint", mono: true })
       : null,
     ui.button({
-      text: `${st.childrenOpen ? "ocultar" : "subagentes"} ${compactCount(st.data?.children.length ?? 0)}`,
+      text: `${st.childrenOpen ? "hide" : "subagents"} ${compactCount(st.data?.children.length ?? 0)}`,
       size: "small",
       variant: "ghost",
       onPress: view.Handler(() => toggleChildren(st)),

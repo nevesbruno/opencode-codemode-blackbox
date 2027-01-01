@@ -377,7 +377,7 @@ async def capture_modal_detail(theme, detail, path):
 
 
 async def host_capture():
-    # Captura do host já registrada na tela; o crop usa o painel do OpenCode.
+    # Host capture already recorded on screen; the crop uses the OpenCode panel.
     host = OUT / "host-screen.png"
     if not host.exists():
         host = OUT / "host-screen10.png"

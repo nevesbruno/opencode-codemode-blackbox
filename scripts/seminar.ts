@@ -57,13 +57,13 @@ interface Pattern {
 
 const DAY = 24 * 60 * 60 * 1000
 const BUCKETS: Bucket[] = [
-  { name: "espera fixa", pattern: /espera fixa|\bsleep\b|\bwait\b|aguard|timer|\bdelay\b|polling/i },
-  { name: "paralelismo", pattern: /paralel|parallel|promise\.all|simult/i },
-  { name: "gate ausente", pattern: /\bgate\b|sem gate|sem teste|não rodou|nao rodou|valida(r|ção|cao)/i },
-  { name: "fan-out", pattern: /fan-?out|agrup|descoberta/i },
-  { name: "repetição de screenshot/scroll", pattern: /screenshot|scroll|captura de tela|repeti.*(tela|captura)/i },
-  { name: "leitura antecipada", pattern: /leitura antecipada|antecip.*leitura|pre-?read|ler antes/i },
-  { name: "truncamento", pattern: /trunc|cortad|\bslice\b|corte de (saída|texto)/i },
+  { name: "fixed wait", pattern: /fixed wait|\bsleep\b|\bwait\b|wait for|timer|\bdelay\b|polling/i },
+  { name: "parallelism", pattern: /parallel|promise\.all|simult/i },
+  { name: "missing gate", pattern: /\bgate\b|no gate|no test|did not run|validat/i },
+  { name: "fan-out", pattern: /fan-?out|group|discover/i },
+  { name: "screenshot/scroll repetition", pattern: /screenshot|scroll|screen capture|repeat.*(screen|capture)/i },
+  { name: "early reading", pattern: /early read|read ahead|pre-?read|read before/i },
+  { name: "truncation", pattern: /trunc|cut off|\bslice\b|output cut/i },
 ]
 
 function repoRoot(): string {
@@ -125,7 +125,7 @@ export function readInsights(path: string, since: number): Insight[] {
         issue: value.issue && typeof value.issue === "object" ? value.issue : null,
       })
     } catch {
-      // linha inválida é ignorada, nunca vira instrução
+      // invalid line is ignored, never becomes an instruction
     }
   }
   return rows
@@ -166,7 +166,7 @@ export function loadRuns(dbPath: string, since: number): LoadedRuns {
           {
             id: data.id ?? "",
             sessionID: row.session_id,
-            agent: row.agent?.trim() || "desconhecido",
+            agent: row.agent?.trim() || "unknown",
             created,
             calls: callsOf(script, data.state?.metadata?.toolCalls),
             gate: hasGate(script),
@@ -209,8 +209,8 @@ function evidence(insights: Insight[], runs: SeminarRun[]): string[] {
     seen.add(insight.runID)
     const callsValue = calls.get(insight.runID)
     lines.push(
-      `- run \`${insight.runID || "?"}\` · sessão \`${insight.sessionID || "?"}\` · ${
-        callsValue === undefined ? "chamadas ?" : `${callsValue} chamadas`
+      `- run \`${insight.runID || "?"}\` · session \`${insight.sessionID || "?"}\` · ${
+        callsValue === undefined ? "calls ?" : `${callsValue} calls`
       }`,
     )
   }
@@ -219,56 +219,56 @@ function evidence(insights: Insight[], runs: SeminarRun[]): string[] {
 
 function scriptEvidence(items: SeminarRun[]): string[] {
   return items.slice(0, 3).map(
-    (run) => `- run \`${run.id || "?"}\` · sessão \`${run.sessionID || "?"}\` · ${run.calls} chamadas`,
+    (run) => `- run \`${run.id || "?"}\` · session \`${run.sessionID || "?"}\` · ${run.calls} calls`,
   )
 }
 
 function candidateFor(name: string): { change: string; target: string } {
   switch (name) {
-    case "espera fixa":
+    case "fixed wait":
       return {
-        change: "Substituir espera fixa por verificação de condição com timeout curto.",
-        target: "média de chamadas",
+        change: "Replace fixed wait with a condition check with a short timeout.",
+        target: "average calls",
       }
-    case "paralelismo":
+    case "parallelism":
       return {
-        change: "Antecipar chamadas independentes num único fan-out paralelo.",
-        target: "média de chamadas",
+        change: "Anticipate independent calls in a single parallel fan-out.",
+        target: "average calls",
       }
-    case "gate ausente":
+    case "missing gate":
       return {
-        change: "Exigir gate no fim de todo execute que altera arquivo.",
-        target: "taxa de gate",
+        change: "Require a gate at the end of every execute that changes a file.",
+        target: "gate rate",
       }
     case "fan-out":
       return {
-        change: "Agrupar leituras independentes no primeiro script do execute.",
-        target: "média de chamadas",
+        change: "Group independent reads into the first script of the execute.",
+        target: "average calls",
       }
-    case "repetição de screenshot/scroll":
+    case "screenshot/scroll repetition":
       return {
-        change: "Reusar a captura anterior em vez de repetir screenshot ou scroll.",
-        target: "média de chamadas",
+        change: "Reuse the previous capture instead of repeating screenshot or scroll.",
+        target: "average calls",
       }
-    case "leitura antecipada":
+    case "early reading":
       return {
-        change: "Ler os arquivos necessários antes da primeira edição.",
-        target: "média de chamadas",
+        change: "Read the necessary files before the first edit.",
+        target: "average calls",
       }
-    case "truncamento":
+    case "truncation":
       return {
-        change: "Truncar a saída no ponto de uso e reler só o trecho necessário.",
-        target: "média de chamadas",
+        change: "Truncate output at the point of use and reread only the needed fragment.",
+        target: "average calls",
       }
-    case "edição sem gate":
+    case "edit without gate":
       return {
-        change: "Exigir gate no fim de todo execute que altera arquivo.",
-        target: "taxa de gate",
+        change: "Require a gate at the end of every execute that changes a file.",
+        target: "gate rate",
       }
     default:
       return {
-        change: "Reduzir chamadas repetidas no mesmo execute.",
-        target: "média de chamadas",
+        change: "Reduce repeated calls in the same execute.",
+        target: "average calls",
       }
   }
 }
@@ -298,11 +298,11 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
       ? counts.filter((bucket) => bucket.items.length > 0).map((bucket) => ({ name: bucket.name, items: [] }))
       : [
           {
-            name: "edição sem gate",
+            name: "edit without gate",
             items: runs.filter((run) => EDIT_CALL.test(run.script) && !run.gate),
           },
-          // "duas chamadas sequenciais" mediria latência intra-script, não round-trip de
-          // modelo, e não infere dependência nem estado; por isso saiu do seminário.
+          // "two sequential calls" would measure intra-script latency, not model
+          // round-trip, and infers neither dependency nor state; so it left the seminar.
         ]
 
   let leader: string | null = null
@@ -325,20 +325,20 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
   const dominant = leader !== null && leaderCount >= 3
   const date = day(nowMs)
   const lines: string[] = [
-    `# Seminário Code Mode · ${date}`,
+    `# Code Mode Seminar · ${date}`,
     "",
-    `Janela de insights: ${day(nowMs - 14 * DAY)} a ${date}. Métricas: últimos 7 dias contra os 7 anteriores.`,
-    ...(aborted > 0 ? [`Abortos na janela: ${aborted} (fora das métricas).`] : []),
+    `Insight window: ${day(nowMs - 14 * DAY)} to ${date}. Metrics: last 7 days vs. the previous 7.`,
+    ...(aborted > 0 ? [`Aborts in window: ${aborted} (outside metrics).`] : []),
     "",
-    "## Métricas por família",
+    "## Metrics by family",
     "",
   ]
 
   if (families.length === 0) {
-    lines.push("Sem execuções no banco para a janela.", "")
+    lines.push("No runs in the database for the window.", "")
   } else {
     lines.push(
-      "| agente | execuções 7d | execuções 7d anteriores | chamada única | chamada única anterior | gate | gate anterior | média de chamadas | média anterior |",
+      "| agent | runs 7d | previous 7d runs | single call | previous single call | gate | previous gate | average calls | previous average |",
       "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     )
     for (const family of families) {
@@ -351,48 +351,48 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
     lines.push("")
   }
 
-  lines.push("## Insights por balde", "")
+  lines.push("## Insights by bucket", "")
   for (const bucket of counts) {
     lines.push(`### ${bucket.name} (${bucket.items.length})`)
     const items = evidence(bucket.items, runs)
-    lines.push(...(items.length > 0 ? items : ["- sem evidência na janela"]))
+    lines.push(...(items.length > 0 ? items : ["- no evidence in window"]))
     lines.push("")
   }
 
   if (mode === "scripts") {
-    lines.push("## Análise direta de scripts", "")
+    lines.push("## Direct script analysis", "")
     lines.push(
-      "JSONL vazio ou ausente. O relatório caiu para leitura dos scripts no banco.",
-      "Heurística de edição: script com edit, write ou apply_patch e sem teste com exitCode.",
+      "JSONL empty or missing. The report fell back to reading scripts from the database.",
+      "Edit heuristic: script with edit, write or apply_patch and no test with exitCode.",
       "",
     )
     for (const pattern of patterns) {
       lines.push(`### ${pattern.name} (${pattern.items.length})`)
       const items = scriptEvidence(pattern.items)
-      lines.push(...(items.length > 0 ? items : ["- sem evidência na janela"]))
+      lines.push(...(items.length > 0 ? items : ["- no evidence in window"]))
       lines.push("")
     }
   }
 
   if (dominant && leader) {
     const candidate = candidateFor(leader)
-    lines.push("## Padrão líder", "")
+    lines.push("## Leading pattern", "")
     lines.push(
-      `${leader} com ${leaderCount} ocorrências.`,
+      `${leader} with ${leaderCount} occurrences.`,
       "",
-      "## Mudança candidata",
+      "## Candidate change",
       "",
       `\`${candidate.change}\``,
       "",
-      `Métrica alvo: ${candidate.target}.`,
-      "Rollback: remover a instrução candidata e manter o texto anterior.",
+      `Target metric: ${candidate.target}.`,
+      "Rollback: remove the candidate instruction and keep the previous text.",
       "",
     )
   } else {
-    lines.push("## Padrão", "", "Sem padrão dominante. Nenhuma mudança proposta.", "")
+    lines.push("## Pattern", "", "No dominant pattern. No change proposed.", "")
   }
 
-  lines.push("O relatório é sugestão e não altera contrato, guard nem config.", "")
+  lines.push("The report is a suggestion and does not change contract, guard or config.", "")
   const content = lines.join("\n")
   mkdirSync(outDir, { recursive: true })
   const path = join(outDir, `${date}.md`)
@@ -403,5 +403,5 @@ export function runSeminar(options: SeminarOptions = {}): SeminarResult {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = runSeminar()
   console.log(result.path)
-  console.log(`modo=${result.mode} padrao=${result.leader ?? "sem padrão dominante"}`)
+  console.log(`mode=${result.mode} pattern=${result.leader ?? "no dominant pattern"}`)
 }

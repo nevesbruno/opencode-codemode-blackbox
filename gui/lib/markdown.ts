@@ -30,10 +30,10 @@ function inline(value: string): string {
 }
 
 function codeBlock(language: string, code: string): string {
-  const label = language.trim() || "código"
+  const label = language.trim() || "code"
   return `<div class="bb-adv-md-code"><div class="bb-adv-md-code-head"><span>${escapeHtml(
     label,
-  )}</span><button type="button" class="bb-adv-md-copy" data-md-copy>copiar</button></div><pre><code>${code}</code></pre></div>`
+  )}</span><button type="button" class="bb-adv-md-copy" data-md-copy>copy</button></div><pre><code>${code}</code></pre></div>`
 }
 
 export function renderMarkdown(markdown: string): string {

@@ -108,43 +108,43 @@ export function visibleRuns(runs: readonly Run[] | undefined, filter: Filter): R
 }
 
 export function actionLabel(label: string): string {
-  return label.replace(/\s*·\s*\d+\s+chamadas?$/u, "").trim()
+  return label.replace(/\s*·\s*\d+\s+calls?$/u, "").trim()
 }
 
 export function toolsOf(run: Run): string[] {
   const label = actionLabel(run.label)
   if (!label) return []
-  return label.split(/[,+]| e /u).map((part) => part.trim()).filter(Boolean)
+  return label.split(/[,+]| and /u).map((part) => part.trim()).filter(Boolean)
 }
 
 export function runError(run: Run): string | null {
   if (run.error && run.error.trim()) return run.error.trim()
-  if (run.status === "error") return "execução com erro"
+  if (run.status === "error") return "run with error"
   return null
 }
 
 export function errorText(value: unknown): string {
   if (typeof value === "string" && value.trim()) return value
-  if (!value || typeof value !== "object") return "rpc indisponível"
+  if (!value || typeof value !== "object") return "rpc unavailable"
   const record = value as Record<string, unknown>
   const data = record.data && typeof record.data === "object" ? (record.data as Record<string, unknown>) : undefined
   const type = record.type ?? data?.type
-  if (type === "db_missing") return "sem acesso ao banco"
-  if (type === "session_not_found") return "sessão não encontrada"
+  if (type === "db_missing") return "no database access"
+  if (type === "session_not_found") return "session not found"
   if (typeof record.message === "string" && record.message.trim()) return record.message
-  return "rpc indisponível"
+  return "rpc unavailable"
 }
 
 export function summaryFor(data: InspectResult | null): string {
   if (!data) return ""
   const t = data.totals
   return [
-    `sessão ${data.session.title} (${data.session.agent})`,
-    `${t.execs} execuções`,
-    `${t.calls} chamadas`,
-    `${t.errors} erros`,
-    `${t.parallel} paralelas`,
+    `session ${data.session.title} (${data.session.agent})`,
+    `${t.execs} runs`,
+    `${t.calls} calls`,
+    `${t.errors} errors`,
+    `${t.parallel} parallel`,
     `${t.gates} gates`,
-    `${formatBytes(t.bytesOut)} de saída`,
+    `${formatBytes(t.bytesOut)} of output`,
   ].join(" · ")
 }

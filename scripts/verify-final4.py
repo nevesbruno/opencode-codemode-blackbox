@@ -202,14 +202,14 @@ HOVER_EXPR = """(() => {
 FONT_KEYS = [
     ("root", "root"),
     ("wordmark", "wordmark"),
-    ("título", "title"),
-    ("métrica rótulo", "metricLabel"),
-    ("métrica valor", "metricValue"),
-    ("ação", "action"),
-    ("hora", "time"),
+    ("title", "title"),
+    ("metric label", "metricLabel"),
+    ("metric value", "metricValue"),
+    ("action", "action"),
+    ("time", "time"),
     ("badge", "badge"),
-    ("código", "code"),
-    ("rodapé", "foot"),
+    ("code", "code"),
+    ("footer", "foot"),
 ]
 WIDTHS = (380, 737, 840, 1100)
 FONTS = {}
@@ -331,7 +331,7 @@ def hover_capture():
             and rest["plus"]["h"] == 16
             and abs(rest["opacity"] - 0.55) < 0.01
             and rest["haspopup"] == "dialog"
-            and (rest["ariaLabel"] or "").startswith("Abrir métricas de")
+            and (rest["ariaLabel"] or "").startswith("Open metrics for")
             and hover["background"] != rest["background"]
             and "232, 180, 90" in hover["boxShadow"]
             and abs(hover["opacity"] - 1) < 0.01

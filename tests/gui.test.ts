@@ -27,27 +27,27 @@ function run(over: Partial<Run>): Run {
 }
 
 describe("parseInline", () => {
-  test("separa negrito, itálico, código e link", () => {
-    const tokens = parseInline("veja **forte** e *leve* com \u0060code\u0060 em [doc](https://x.dev/a)")
+  test("splits bold, italic, code and link", () => {
+    const tokens = parseInline("see **strong** and *light* with \u0060code\u0060 in [doc](https://x.dev/a)")
     expect(tokens).toEqual([
-      { text: "veja " },
-      { text: "forte", bold: true },
-      { text: " e " },
-      { text: "leve", italic: true },
-      { text: " com " },
+      { text: "see " },
+      { text: "strong", bold: true },
+      { text: " and " },
+      { text: "light", italic: true },
+      { text: " with " },
       { text: "code", code: true },
-      { text: " em " },
+      { text: " in " },
       { text: "doc", href: "https://x.dev/a" },
     ])
   })
 
-  test("texto puro vira um token", () => {
-    expect(parseInline("sem marcação")).toEqual([{ text: "sem marcação" }])
+  test("plain text becomes one token", () => {
+    expect(parseInline("no markup")).toEqual([{ text: "no markup" }])
   })
 })
 
 describe("parseMarkdown", () => {
-  test("blocos: título, parágrafo, lista, citação, régua e código", () => {
+  test("blocks: heading, paragraph, list, quote, rule and code", () => {
     const blocks = parseMarkdown("# T\n\npar\n\n- a\n- b\n\n> q\n\n---\n\n\u0060\u0060\u0060ts\nconst x = 1\n\u0060\u0060\u0060")
     expect(blocks).toEqual([
       { type: "heading", level: 1, text: "T" },
@@ -59,36 +59,36 @@ describe("parseMarkdown", () => {
     ])
   })
 
-  test("lista ordenada", () => {
-    expect(parseMarkdown("1. um\n2. dois")).toEqual([{ type: "list", ordered: true, items: ["um", "dois"] }])
+  test("ordered list", () => {
+    expect(parseMarkdown("1. one\n2. two")).toEqual([{ type: "list", ordered: true, items: ["one", "two"] }])
   })
 })
 
-describe("modelo", () => {
-  test("filtros", () => {
+describe("model", () => {
+  test("filters", () => {
     const runs = [run({ id: "a" }), run({ id: "b", calls: 3 }), run({ id: "c", status: "error", calls: 2 })]
     expect(visibleRuns(runs, "all").map((r) => r.id)).toEqual(["a", "b", "c"])
     expect(visibleRuns(runs, "single").map((r) => r.id)).toEqual(["a"])
     expect(visibleRuns(runs, "errors").map((r) => r.id)).toEqual(["c"])
   })
 
-  test("rótulo e ferramentas", () => {
-    expect(actionLabel("shell · 3 chamadas")).toBe("shell")
-    expect(toolsOf(run({ label: "read, grep · 2 chamadas" }))).toEqual(["read", "grep"])
+  test("label and tools", () => {
+    expect(actionLabel("shell · 3 calls")).toBe("shell")
+    expect(toolsOf(run({ label: "read, grep · 2 calls" }))).toEqual(["read", "grep"])
   })
 
-  test("erro legível", () => {
-    expect(errorText({ type: "db_missing", data: { path: "/x" } })).toBe("sem acesso ao banco")
-    expect(errorText({ type: "session_not_found" })).toBe("sessão não encontrada")
-    expect(errorText({ message: "falhou" })).toBe("falhou")
-    expect(errorText(null)).toBe("rpc indisponível")
+  test("readable error", () => {
+    expect(errorText({ type: "db_missing", data: { path: "/x" } })).toBe("no database access")
+    expect(errorText({ type: "session_not_found" })).toBe("session not found")
+    expect(errorText({ message: "failed" })).toBe("failed")
+    expect(errorText(null)).toBe("rpc unavailable")
   })
 
-  test("fase da execução e da ferramenta", () => {
+  test("run and tool phase", () => {
     expect(runPhase(run({ status: "error" }))).toBe("error")
     expect(runPhase(run({ gate: true }))).toBe("verify")
     expect(runPhase(run({ kind: "edit" }))).toBe("edit")
-    expect(runPhase(run({ kind: "outro" }))).toBe("neutral")
+    expect(runPhase(run({ kind: "other" }))).toBe("neutral")
     expect(toolPhase("read")).toBe("discover")
     expect(toolPhase("edit")).toBe("edit")
     expect(toolPhase("shell")).toBe("verify")
