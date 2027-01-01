@@ -293,7 +293,7 @@ async def test_drilldown():
         next_pager = await cdp.eval("document.querySelector('.bb-adv-pager-count')?.textContent")
         await click_sel(cdp, ".bb-adv-pager button:first-of-type")
         prev_pager = await cdp.eval("document.querySelector('.bb-adv-pager-count')?.textContent")
-        check("chart drilldown", pager == "3 de 24" and next_pager == "4 de 24" and prev_pager == "3 de 24", f"pager={pager} next={next_pager} prev={prev_pager}")
+        check("chart drilldown", pager == "3 of 24" and next_pager == "4 of 24" and prev_pager == "3 of 24", f"pager={pager} next={next_pager} prev={prev_pager}")
         await cdp.key("Escape", "Escape", 27)
         await cdp.key("Escape", "Escape", 27)
         await asyncio.sleep(0.2)
@@ -321,7 +321,7 @@ async def test_drilldown():
         await cdp.key("Escape", "Escape", 27)
         await asyncio.sleep(0.2)
         closed = not await cdp.eval("!!document.querySelector('.bb-adv-overlay')")
-        check("bucket 11+", data["count"] == 2 and data["calls"] == [15, 12] and data["chevrons"] == 2 and pager == "1 de 2" and next_pager == "2 de 2" and back_list and closed, f"count={data['count']} calls={data['calls']} pager={pager} next={next_pager} back={back_list} closed={closed}")
+        check("bucket 11+", data["count"] == 2 and data["calls"] == [15, 12] and data["chevrons"] == 2 and pager == "1 of 2" and next_pager == "2 of 2" and back_list and closed, f"count={data['count']} calls={data['calls']} pager={pager} next={next_pager} back={back_list} closed={closed}")
     finally:
         await close_page(proc, cdp)
 
@@ -333,7 +333,7 @@ async def test_drilldown():
         count = await cdp.eval("document.querySelectorAll('.bb-adv-run').length")
         await click_sel(cdp, ".bb-adv-run")
         pager = await cdp.eval("document.querySelector('.bb-adv-pager-count')?.textContent")
-        check("rhythm block", count == 10 and pager == "1 de 10", f"rows={count} pager={pager}")
+        check("rhythm block", count == 10 and pager == "1 of 10", f"rows={count} pager={pager}")
     finally:
         await close_page(proc, cdp)
 

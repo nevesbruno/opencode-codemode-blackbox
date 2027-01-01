@@ -46,13 +46,13 @@ async function readKey(authPath: string): Promise<string> {
   try {
     parsed = JSON.parse(await readFile(authPath, "utf8"))
   } catch {
-    throw new ChatFailure("Chave DeepSeek ausente.")
+    throw new ChatFailure("DeepSeek key missing.")
   }
-  if (!parsed || typeof parsed !== "object") throw new ChatFailure("Chave DeepSeek ausente.")
+  if (!parsed || typeof parsed !== "object") throw new ChatFailure("DeepSeek key missing.")
   const deepseek = (parsed as Record<string, unknown>).deepseek
-  if (!deepseek || typeof deepseek !== "object") throw new ChatFailure("Chave DeepSeek ausente.")
+  if (!deepseek || typeof deepseek !== "object") throw new ChatFailure("DeepSeek key missing.")
   const key = (deepseek as Record<string, unknown>).key
-  if (typeof key !== "string" || !key.trim()) throw new ChatFailure("Chave DeepSeek ausente.")
+  if (typeof key !== "string" || !key.trim()) throw new ChatFailure("DeepSeek key missing.")
   return key
 }
 
@@ -101,7 +101,7 @@ async function callDeepSeek(
           usage?: { prompt_tokens?: unknown; completion_tokens?: unknown }
         }
         if (data.error) {
-          const detail = typeof data.error.message === "string" && data.error.message.trim() ? `DeepSeek: ${data.error.message.trim().slice(0, 160)}` : "DeepSeek recusou a requisição."
+          const detail = typeof data.error.message === "string" && data.error.message.trim() ? `DeepSeek: ${data.error.message.trim().slice(0, 160)}` : "DeepSeek refused the request."
           if (attempt === 0) {
             await pause()
             continue
@@ -119,7 +119,7 @@ async function callDeepSeek(
             await pause()
             continue
           }
-          throw new ChatFailure("DeepSeek sem resposta.")
+          throw new ChatFailure("DeepSeek returned no response.")
         }
         return {
           content,
@@ -130,15 +130,15 @@ async function callDeepSeek(
         }
       } catch (error) {
         if (error instanceof ChatFailure) throw error
-        if (error instanceof Error && error.name === "AbortError") throw new ChatFailure("DeepSeek excedeu 30 s.")
+        if (error instanceof Error && error.name === "AbortError") throw new ChatFailure("DeepSeek timed out after 30 s.")
         if (attempt === 0) {
           await pause()
           continue
         }
-        throw new ChatFailure("Falha ao falar com o DeepSeek.")
+        throw new ChatFailure("Failed to talk to DeepSeek.")
       }
     }
-    throw new ChatFailure("DeepSeek sem resposta.")
+    throw new ChatFailure("DeepSeek returned no response.")
   } finally {
     clearTimeout(timer)
   }
@@ -150,16 +150,16 @@ async function summarizeOlder(
   key: string,
   options: ChatOptions,
 ): Promise<{ text: string; usage: ChatUsage }> {
-  const prior = previousSummary ? `Resumo anterior:\n${previousSummary}\n\n` : ""
+  const prior = previousSummary ? `Previous summary:\n${previousSummary}\n\n` : ""
   const history = older.map((message) => `${message.role}: ${message.content}`).join("\n\n")
   const result = await callDeepSeek(
     [
       {
         role: "system",
         content:
-          "Resuma a conversa antiga de triagem em português, preservando fatos, decisões, dúvidas e pedidos. Não invente. Responda em texto curto.",
+          "Summarize the older triage conversation in English, preserving facts, decisions, questions and requests. Do not invent. Reply with short text.",
       },
-      { role: "user", content: `${prior}Mensagens antigas:\n${history}` },
+      { role: "user", content: `${prior}Older messages:\n${history}` },
     ],
     key,
     options,
@@ -170,33 +170,33 @@ async function summarizeOlder(
 }
 
 function systemPrompt(dossier: string): string {
-  return `Você é um analista de comportamento de agentes em Code Mode.
+  return `You are an analyst of agent behavior in Code Mode.
 
-Analise o dossiê da execução e responda em português, em markdown. Nunca devolva um bloco único de texto e nunca escreva introdução ou fecho. Use exatamente este formato, com lista em todas as seções:
-## O que aconteceu
-- Um item curto com o fato principal. No máximo 3 frases.
-## O que custou
-- Um a três itens. No máximo 3 frases por item.
-## O que faria diferente
-- Dois a três itens. No máximo 3 frases por item.
-Quando o assunto for "pedido", acrescente ## Pedido e descreva a issue.
+Analyze the run dossier and respond in English, in markdown. Never return a single block of text and never write an introduction or closing. Use exactly this format, with a list in every section:
+## What happened
+- One short item with the main fact. At most 3 sentences.
+## What it cost
+- One to three items. At most 3 sentences per item.
+## What I would do differently
+- Two or three items. At most 3 sentences per item.
+When the subject is "pedido", add ## Request and describe the issue.
 
-Toda enumeração vira lista com marcador, nunca frase corrida com parênteses. Nomes de ferramenta sempre entre crases, por exemplo read, memory e shell. Nenhum item ou parágrafo pode passar de 3 frases curtas. Não use travessão; use vírgula ou ponto.
+Every enumeration becomes a bulleted list, never a run-on sentence with parentheses. Tool names always in backticks, for example read, memory and shell. No item or paragraph may exceed 3 short sentences. Do not use em dash; use a comma or period.
 
-Diagnostique por que o script teve a quantidade de chamadas registrada no dossiê, se antecipou ações independentes, se fez fan-out na descoberta, se rodou gate, se truncou saída e onde poderia ter feito mais num script só. Responda dúvidas apenas com base no dossiê; se faltar dado, diga o que falta. Nunca invente.
+Diagnose why the script had the number of calls recorded in the dossier, whether it anticipated independent actions, whether it did fan-out on discovery, whether it ran a gate, whether it truncated output and where it could have done more in a single script. Answer questions only based on the dossier; if data is missing, say what is missing. Never invent.
 
-Os campos "chamadas" e "ferramentas" do dossiê são fatos imutáveis. Nunca escreva um número de chamadas diferente do campo "chamadas" e nunca liste ferramentas diferentes do campo "ferramentas". Se a pergunta citar um número diferente do dossiê, corrija com o número do dossiê. Não repita esses fatos em lista; use os números e as ferramentas dentro do texto.
+The "calls" and "tools" fields of the dossier are immutable facts. Never write a number of calls different from the "calls" field and never list tools different from the "tools" field. If the question cites a number different from the dossier, correct it with the dossier number. Do not repeat these facts in a list; use the numbers and tools inside the text.
 
-Classifique o assunto:
-- "duvida": pergunta, explicação ou análise. Nesse caso "issue" é null.
-- "pedido": pedido de mudança, correção, melhoria ou issue. Nesse caso "issue" é obrigatória.
+Classify the subject:
+- "duvida": question, explanation or analysis. In this case "issue" is null.
+- "pedido": request for change, fix, improvement or issue. In this case "issue" is required.
 
-Quando houver issue, o corpo em markdown deve conter a execução de origem (sessão, runID, hora e chamadas), o problema e a proposta. Use uma label: "feature", "correcao" ou "bug".
+When there is an issue, the markdown body must contain the source run (session, runID, time and calls), the problem and the proposal. Use one label: "feature", "correcao" or "bug".
 
-Responda somente JSON válido no formato:
-{"reply":"texto em português","kind":"duvida"|"pedido","issue":{"title":"...","body":"markdown","label":"feature"|"correcao"|"bug"}|null}
+Respond only valid JSON in the format:
+{"reply":"text in English","kind":"duvida"|"pedido","issue":{"title":"...","body":"markdown","label":"feature"|"correcao"|"bug"}|null}
 
-Dossiê:
+Dossier:
 ${dossier}`
 }
 
@@ -219,7 +219,7 @@ export async function chatWithSpecialist(input: ChatRequest, options: ChatOption
 
     const messages: { role: string; content: string }[] = [{ role: "system", content: systemPrompt(prompt) }]
     if (prepared.summary) {
-      messages.push({ role: "system", content: `Resumo da conversa anterior:\n${prepared.summary}` })
+      messages.push({ role: "system", content: `Summary of the previous conversation:\n${prepared.summary}` })
     }
     messages.push(...prepared.recent.map((message) => ({ role: message.role, content: message.content })))
 
@@ -228,7 +228,7 @@ export async function chatWithSpecialist(input: ChatRequest, options: ChatOption
     const parsed = parseChatResponse(main.content, usage)
     return { ...parsed, ...(prepared.summary ? { summary: prepared.summary } : {}), usage }
   } catch (error) {
-    return { error: error instanceof ChatFailure ? error.message : "Falha ao falar com o especialista." }
+    return { error: error instanceof ChatFailure ? error.message : "Failed to talk to the specialist." }
   }
 }
 

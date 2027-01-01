@@ -3,214 +3,214 @@
 ## [0.8.19] - 2026-12-30
 
 ### Fixed
-- Ponto em foco do grafico permanece selecionado ao tirar o ponteiro, mantendo o inspetor e o botao de abrir execucao clicaveis.
+- Focused point on the chart stays selected when the pointer leaves, keeping the inspector and the open-run button clickable.
 
 ## [0.8.18] - 2026-12-30
 
 ### Fixed
-- Interacao com o grafico de Analise passou a ler o indice do ponto no formato atual do evento, fazendo o inspetor mostrar a execucao e o botao de abrir execucao.
-- Eixo X do grafico usa no maximo 6 horarios curtos (HH:MM), sem sobreposicao nem corte.
+- Interaction with the Analysis chart now reads the point index in the current event format, making the inspector show the run and the open-run button.
+- Chart X axis uses at most 6 short times (HH:MM), with no overlap or clipping.
 
 ## [0.8.17] - 2026-12-29
 
 ### Fixed
-- Texto da Triagem ganhou mais respiro: entrelinha 1.55 no corpo, espaco extra entre paragrafos e itens de lista, titulos com entrelinha e margem propria, e padding maior no corpo e nas respostas.
+- Triage text gained more breathing room: line height 1.55 in the body, extra space between paragraphs and list items, titles with their own line height and margin, and more padding in the body and responses.
 
 ## [0.8.16] - 2026-12-29
 
 ### Fixed
-- Chamada ao DeepSeek tenta de novo uma vez em resposta vazia, erro 429/5xx ou falha de rede, informa erro devolvido no corpo e usa reasoning_content quando o content vem vazio.
-- Reenviar a mesma pergunta apos erro reaproveita a mensagem do usuario em vez de duplicar; botoes de sugestao ficam desabilitados enquanto a resposta chega.
+- DeepSeek call retries once on empty response, 429/5xx error or network failure, reports the error returned in the body and uses reasoning_content when content comes back empty.
+- Resending the same question after an error reuses the user message instead of duplicating it; suggestion buttons are disabled while the response arrives.
 
 ## [0.8.15] - 2026-12-29
 
 ### Fixed
-- Trechos inline no markdown compacto nao recebem mais a propriedade mono, garantindo que identificadores como funcoes e nomes de arquivo usem a mesma fonte do corpo da Triagem.
+- Inline code in compact markdown no longer receives the mono property, ensuring identifiers such as functions and file names use the same font as the Triage body.
 
 ## [0.8.14] - 2026-12-29
 
 ### Changed
-- Removido o polling periodico do painel: atualizacao agora vem dos eventos da sessao filtrados, da carga ao focar, do botao atualizar, da retomada apos pausa e de um refresh unico ao fechar dialogo (eventos ficam suspensos enquanto a modal esta aberta).
+- Removed periodic polling from the panel: updates now come from filtered session events, load on focus, the refresh button, resume after pause and a single refresh when a dialog closes (events are suspended while the modal is open).
 
 ## [0.8.13] - 2026-12-29
 
 ### Added
-- Historico da Triagem fica gravado por execucao no Store do app, sobrevive ao fechamento da modal e a reabertura, com teto de 30 execucoes e 60 mensagens.
+- Triage history is stored per run in the app Store, survives closing and reopening the modal, with a cap of 30 runs and 60 messages.
 ### Changed
-- Atualizacao do painel passa a escutar eventos da sessao (session.updated, message.updated, session.idle e session.status) filtrados pela sessao aberta, com debounce curto; o polling de 2s vira reconciliacao de 15s e carga imediata ao focar.
+- Panel updates now listen to session events (session.updated, message.updated, session.idle and session.status) filtered by the open session, with short debounce; 2s polling becomes 15s reconciliation and immediate load on focus.
 
 ## [0.8.12] - 2026-12-29
 
 ### Fixed
-- Trechos entre crases no texto da Triagem deixam de usar fonte monoespacada e seguem a mesma fonte do corpo, com peso medio e cor mais forte.
+- Backtick spans in Triage text no longer use a monospaced font and follow the same font as the body, with medium weight and stronger color.
 
 ## [0.8.11] - 2026-12-29
 
 ### Fixed
-- Assinaturas de eventos de sessao agora sao criadas ao focar o painel e desconectadas ao fechar; estado da sessao e historico sao liberados quando painel ou dialogo fecham, sem acumular conexoes nem dados entre sessoes.
-- Carregamentos sem mudanca real nao incrementam mais o estado nem forcam re-render do painel a cada ciclo.
-- Corpo da Triagem ganhou respiro lateral e vertical, com margem interna tambem nas respostas do especialista.
+- Session event subscriptions are now created on panel focus and disconnected on close; session state and history are released when the panel or dialog closes, without accumulating connections or data between sessions.
+- Loads without real change no longer increment state or force panel re-render on every cycle.
+- Triage body gained horizontal and vertical breathing room, with inner margin also in specialist responses.
 
 ## [0.8.10] - 2026-12-29
 
 ### Fixed
-- Polling e eventos de sessao pausam enquanto um dialogo esta aberto, eliminando re-render a cada 2s e o atraso em botoes e digitacao.
-- Texto da Triagem quebra corretamente dentro da largura da modal e titulos do markdown usam o mesmo tamanho e fonte do restante da interface.
+- Polling and session events pause while a dialog is open, eliminating re-render every 2s and delay in buttons and typing.
+- Triage text wraps correctly within the modal width and markdown titles use the same size and font as the rest of the interface.
 
 ## [0.8.9] - 2026-12-29
 
 ### Fixed
-- Botoes de sugestao da Triagem agora preenchem e enviam a pergunta automaticamente.
+- Triage suggestion buttons now fill in and send the question automatically.
 
 ## [0.8.8] - 2026-12-29
 
 ### Fixed
-- Triagem, Metricas e Detalhe agora tem altura minima no corpo rolavel, evitando janela esmagada e fatos cortados em telas baixas.
-- Fatos da Triagem ficam compactos para caber em uma linha na largura da modal.
+- Triage, Metrics and Detail now have a minimum height in the scrollable body, avoiding a squashed window and clipped facts on short screens.
+- Triage facts stay compact to fit on one line at the modal width.
 
 ## [0.8.7] - 2026-12-29
 
 ### Changed
-- Metricas agora tem abas Resumo, Analise e Execucoes; Analise junta grafico de linha com media movel, distribuicoes clicaveis, composicao por fase e lista, com recorte conectado e escopo sessao inteira ou so o recorte.
-- Cards, sinais, faixas, fases e fatos das execucoes sao clicaveis e abrem analise, recorte ou dossie com a execucao destacada.
-- Detalhe, dossie e Triagem seguem o layout novo: faixa de fase, status, fatos clicaveis, paineis de script e saida com copiar, e acoes diretas.
+- Metrics now has tabs Summary, Analysis and Runs; Analysis combines a line chart with moving average, clickable distributions, composition by phase and list, with connected selection and whole-session or selection-only scope.
+- Cards, signals, strips, phases and run facts are clickable and open analysis, selection or dossier with the run highlighted.
+- Detail, dossier and Triage follow the new layout: phase strip, status, clickable facts, script and output panels with copy, and direct actions.
 
 ## [0.8.6] - 2026-12-28
 
 ### Added
-- Card Max chamadas clicavel: tocar nele abre e rola a fita ate a execucao com mais chamadas da sessao.
+- Clickable Max calls card: tapping it opens and scrolls the tape to the run with the most calls in the session.
 
 ## [0.8.5] - 2026-12-28
 
 ### Fixed
-- Home mostra faixa vermelha de erro com a execucao afetada e botao ver execucao quando os totais apontam erro.
-- Fita carrega ate 200 execucoes (limite do RPC), fazendo o alerta de loop aparecer quando a execucao em loop esta na sessao.
-- Quando o loop nao esta na fita carregada, a home mostra faixa resumida do total da sessao.
+- Home shows a red error strip with the affected run and a view run button when totals indicate an error.
+- Tape loads up to 200 runs (RPC limit), making the loop alert appear when the looping run is in the session.
+- When the loop is not in the loaded tape, home shows a summarized strip for the session total.
 
 ## [0.8.4] - 2026-12-28
 
 ### Fixed
-- Detector de loop ignora strings, templates e comentarios: edit/write de codigo com for dentro do texto nao conta mais como loop.
-- Alerta de loops usa o run com mais loops e a contagem da propria execucao que ele abre, batendo com a linha.
+- Loop detector ignores strings, templates and comments: code edit/write with for inside text no longer counts as a loop.
+- Loop alert uses the run with the most loops and the count of the run it opens, matching the row.
 
 ## [0.8.3] - 2026-12-28
 
 ### Fixed
-- Detalhe inline virou linha propria na lista virtual: ao clicar em ver execucao a linha da execucao fica inteira visivel em vez de cortada no topo.
+- Inline detail became its own row in the virtual list: when clicking view run, the run row is fully visible instead of clipped at the top.
 
 ## [0.8.2] - 2026-12-28
 
 ### Changed
-- KPI de Tempo substituido por Mediana de comandos por execucao da sessao.
-- KPI de Saida substituido pelo numero de chamadas da execucao com mais chamadas da sessao.
-- Totais calculam medianCalls e maxCalls no SQL da sessao inteira.
+- Time KPI replaced by Median commands per run of the session.
+- Output KPI replaced by the number of calls of the run with the most calls in the session.
+- Totals compute medianCalls and maxCalls in the SQL for the whole session.
 
 ## [0.8.1] - 2026-12-28
 
 ### Fixed
-- Clicar em ver execucao no alerta de loops (e nas barras do grafico) rola a fita automaticamente ate a execucao correspondente, com lista virtual e scrollToIndex.
+- Clicking view run in the loop alert (and in chart bars) automatically scrolls the tape to the corresponding run, with virtual list and scrollToIndex.
 
 ## [0.8.0] - 2026-12-28
 
 ### Added
-- Home e fluxos do Blackbox alinhados ao prototipo aprovado: detalhe inline em card com abas script/saida, fechar e banner de erro.
-- Metricas em 4 abas (Resumo, Grafico, Distribuicao, Execucoes) com selecao de metrica, barras clicaveis, buckets e drilldown com voltar.
-- Triagem com contexto inicial da execucao, chips de sugestao, cartao de issue com abrir no GitHub e copiar, e botao Fechar.
-- Dialogo de detalhe com abas, acoes e Fechar explicito; subagentes recolhiveis e estados de carga, pausa, erro e sessao vazia.
+- Home and Blackbox flows aligned with the approved prototype: inline detail in a card with script/output tabs, close and error banner.
+- Metrics in 4 tabs (Summary, Chart, Distribution, Runs) with metric selection, clickable bars, buckets and drilldown with back.
+- Triage with initial run context, suggestion chips, issue card with open on GitHub and copy, and Close button.
+- Detail dialog with tabs, actions and explicit Close; collapsible subagents and loading, paused, error and empty session states.
 
 ## [0.7.0] - 2026-12-27
 
 ### Added
-- Home do Blackbox em estilo painel de bordo: KPIs de execucoes, erros, tempo e saida, alerta de loops, grafico cronologico de duracao por fase e fita recente com filtros.
-- Detalhe da execucao em dialogo modal do host com titulo, borda e botao Fechar explicitos.
+- Blackbox Home in dashboard style: KPIs for runs, errors, time and output, loop alert, chronological chart of duration by phase and recent tape with filters.
+- Run detail in a host modal dialog with explicit title, border and Close button.
 
 ### Fixed
-- Manifest do plugin movido para plugin.toml na raiz, que e onde o desktop procura a GUI.
-- Janela auxiliar run-detail removida; capability windows removida.
+- Plugin manifest moved to plugin.toml at the root, where the desktop looks for the GUI.
+- Auxiliary run-detail window removed; windows capability removed.
 
 ## [0.6.4] - 2026-12-27
 
 ### Fixed
-- Remove entrada duplicada do Blackbox no menu do painel: o painel já entra pelo lançador padrão, então o item extra em `session.panel` saiu.
+- Removed duplicate Blackbox entry from the panel menu: the panel already enters through the default launcher, so the extra item in `session.panel` is gone.
 
 
 
 ## 0.6.3
 
-- GUI desembrulha o envelope `output` das respostas RPC de `inspect` e `chat`, então `runs`, `selected`, `expanded`, `metricRun` e `reply` deixam de ficar undefined.
-- `visibleRuns` aceita lista ausente e devolve lista vazia; testes cobrem o normalizador e esse caso.
+- GUI unwraps the `output` envelope from `inspect` and `chat` RPC responses, so `runs`, `selected`, `expanded`, `metricRun` and `reply` are no longer undefined.
+- `visibleRuns` accepts a missing list and returns an empty list; tests cover the normalizer and this case.
 
 ## 0.6.2
 
-- GUI compatível com o sandbox do desktop: `format.ts` sem `Intl` e sem `toLocale`, com agrupamento pt-BR, notação compacta e relógio implementados localmente.
-- Teste estático barra globais ausentes no psychoscript em `gui/**/*.ts`; formatação coberta com valores exatos.
+- Desktop sandbox compatible GUI: `format.ts` without `Intl` and without `toLocale`, with pt-BR grouping, compact notation and clock implemented locally.
+- Static test blocks missing globals in psychoscript under `gui/**/*.ts`; formatting covered with exact values.
 
 ## 0.6.1
 
-- Seminário conta só execuções com `state.status = completed`; abortos ficam fora das métricas e aparecem em uma linha própria quando existem.
+- Seminar counts only runs with `state.status = completed`; aborts stay out of metrics and appear on their own line when present.
 
 ## 0.6.0
 
-- GUI migrada do bundle Electron `.cjs` para o contrato de GUI plugin 1.22: `gui/plugin.toml` + `gui/init.ts`, carregados direto pelo desktop.
-- `@opencode/plugin` atualizado para 2.6.5; Vite, Solid e o bundle `dist/gui-experimental.cjs` removidos.
-- Telas portadas: painel com fita de fases, métricas com drill-down, detalhe em janela, triagem com selos e cartão de issue.
-- Lista empilhada abaixo de 840 e master-detail a partir de 840; escala tipográfica e paleta por fase preservadas.
-- RPC do servidor inalterado, chamado pela GUI via `Server.RpcAsync`.
-- Preview Vite removido; validação por schema do `plugin.toml` e typecheck contra os tipos do contrato.
-- Testes novos para o parser de markdown e o modelo da GUI; 43 testes verdes.
+- GUI migrated from the Electron `.cjs` bundle to GUI plugin contract 1.22: `gui/plugin.toml` + `gui/init.ts`, loaded directly by the desktop.
+- `@opencode/plugin` updated to 2.6.5; Vite, Solid and the `dist/gui-experimental.cjs` bundle removed.
+- Screens ported: panel with phase tape, metrics with drill-down, detail in a window, triage with seals and issue card.
+- Stacked list below 840 and master-detail from 840; type scale and per-phase palette preserved.
+- Server RPC unchanged, called by the GUI via `Server.RpcAsync`.
+- Vite preview removed; validation by `plugin.toml` schema and typecheck against contract types.
+- New tests for the markdown parser and the GUI model; 43 tests green.
 
 ## 0.5.0
 
-- "edição sem gate" conta todo script com edit, write ou apply_patch sem teste com `exitCode`, de 1 a N chamadas, inclusive na notação `tools["edit"]`.
-- Remove "duas chamadas sequenciais": mede latência intra-script, não round-trip de modelo, e não infere dependência nem estado.
-- Padrão dominante exige pelo menos 3 ocorrências.
+- "edit without gate" counts every script with edit, write or apply_patch without a test with `exitCode`, from 1 to N calls, including the `tools["edit"]` notation.
+- Removed "two sequential calls": it measures intra-script latency, not model round-trip, and infers neither dependency nor state.
+- Dominant pattern requires at least 3 occurrences.
 
 ## 0.4.2
 
-- Captura de insights em `codemode-insights.jsonl`, com rotação em 2 MB e falha de escrita isolada.
-- Seminário periódico em `scripts/seminar.ts`, com métricas por família, baldes fixos e fallback para scripts.
-- `docs/harness-log.md` e relatório real em `docs/seminar`.
+- Insight capture in `codemode-insights.jsonl`, with rotation at 2 MB and isolated write failure.
+- Periodic seminar in `scripts/seminar.ts`, with metrics by family, fixed buckets and fallback to scripts.
+- `docs/harness-log.md` and real report in `docs/seminar`.
 
 ## 0.4.1
 
-- Faixa de fatos de 32px na folha, lida do run: chamadas, ferramentas, duração e portão.
-- Prompt força lista em todas as seções, nomes de ferramenta em código inline e no máximo 3 frases.
-- Tipografia da resposta em 16/14,5, fade de 16px no rodapé e folha de 348x480 em 380 com cabeçalho de uma linha.
+- 32px facts strip on the sheet, read from the run: calls, tools, duration and gate.
+- Prompt enforces a list in all sections, tool names in inline code and at most 3 sentences.
+- Response typography at 16/14.5, 16px fade in the footer and 348x480 sheet in 380 with a single-line header.
 
 ## 0.4.0
 
-- Renderizador de markdown próprio, sem HTML cru: títulos, negrito, itálico, código, listas, citação e links.
-- Folha 440x560 em 785 e 300x480 em 380, expandir para 92% e voltar, véu de 20% atrás.
-- Paleta por fase no painel inteiro: chips, badges, selos, ticks e traços de métrica.
-- Prompt do especialista em seções curtas, com capturas finais de resposta real.
-- Testes de markdown e verificação visual `final14`.
+- Custom markdown renderer, no raw HTML: headings, bold, italic, code, lists, quote and links.
+- 440x560 sheet in 785 and 300x480 in 380, expand to 92% and back, 20% veil behind.
+- Per-phase palette across the entire panel: chips, badges, seals, ticks and metric traces.
+- Specialist prompt in short sections, with final captures of real responses.
+- Markdown tests and `final14` visual verification.
 
 ## 0.3.2
 
-- Corrige o RPC de triagem que devolvia 500 quando nao havia resumo de conversa.
+- Fixes the triage RPC that returned 500 when there was no conversation summary.
 
 ## 0.3.1
 
-- Dossiê com bloco de fatos imutáveis para chamadas e ferramentas.
-- Prompt corrige números divergentes da pergunta e não contradiz o dossiê.
-- Caminho de captura real no preview, mantendo o mock apenas nos testes.
+- Dossier with immutable facts block for calls and tools.
+- Prompt corrects numbers diverging from the question and does not contradict the dossier.
+- Real capture path in the preview, keeping the mock only in tests.
 
 ## 0.3.0
 
-- Triagem em bolha flutuante no detalhe, com folha arrastável de 380x520.
-- Detalhe ocupa a largura toda; conversa em memória por execução.
-- Escape em três níveis, foco de ida e volta, Enter e Shift+Enter.
-- Posição da folha limitada ao painel e ao cabeçalho do overlay.
+- Triage in a floating bubble in the detail, with a draggable 380x520 sheet.
+- Detail takes the full width; conversation in memory per run.
+- Three-level Escape, round-trip focus, Enter and Shift+Enter.
+- Sheet position limited to the panel and the overlay header.
 
 ## 0.2.0
 
-- Triagem por execução no detalhe, com especialista DeepSeek e dossiê readonly.
-- RPC `chat` com histórico resumido, timeout de 30 s e retorno estruturado.
-- Issues prontas para GitHub com labels `feature`, `correcao`, `bug` e `triagem`.
-- Overlay interno no painel, sem depender do diálogo do host.
-- Ajuste de escala ao host, fita, rodapé e linha.
+- Per-run triage in the detail, with a DeepSeek specialist and read-only dossier.
+- `chat` RPC with summarized history, 30 s timeout and structured return.
+- Issues ready for GitHub with labels `feature`, `correcao`, `bug` and `triagem`.
+- Internal overlay in the panel, without depending on the host dialog.
+- Scale adjustment to the host, tape, footer and row.
 
 ## 0.1.0
 
-- Versão inicial do painel Blackbox.
-- RPC `inspect`, leitura readonly e painel lateral.
+- Initial version of the Blackbox panel.
+- `inspect` RPC, read-only reading and side panel.

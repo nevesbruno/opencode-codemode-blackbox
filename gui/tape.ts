@@ -20,7 +20,7 @@ export function renderTape(view: View, runs: readonly Run[]): UiNode | null {
           h: 6 + Math.round(14 * Math.min(1, run.calls / max)),
           radius: 1,
           fill: phaseColor(runPhase(run), view.dark),
-          help: `${actionLabel(run.label)} · ${run.calls} chamadas`,
+          help: `${actionLabel(run.label)} · ${run.calls} calls`,
         }),
       ),
     ),

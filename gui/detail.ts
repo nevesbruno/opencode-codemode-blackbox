@@ -59,31 +59,31 @@ export function factsStrip(view: View, st: PanelState, ctx: WindowContext, run: 
     ...(compact
       ? []
       : [
-          factCell(view, "quando", formatClock(run.created), {
+          factCell(view, "when", formatClock(run.created), {
             onPress: () => openRunList(ctx, st, run.id),
-            help: "abrir a lista de execuções com esta destacada",
+            help: "open the run list with this run highlighted",
           }),
         ]),
-    factCell(view, "fase", PHASE_LABEL[phase], {
+    factCell(view, "phase", PHASE_LABEL[phase], {
       color: phaseColor(phase, view.dark),
       compact,
       onPress: () => openAnalysis(ctx, st, { filter: { kind: "phase", id: phase }, scope: "filter" }),
-      help: "recortar a análise por esta fase",
+      help: "slice the analysis by this phase",
     }),
-    factCell(view, "chamadas", String(run.calls), {
+    factCell(view, "calls", String(run.calls), {
       compact,
       onPress: () => openAnalysis(ctx, st, { metric: "calls", focusId: run.id }),
-      help: "abrir a análise de chamadas com esta execução destacada",
+      help: "open the calls analysis with this run highlighted",
     }),
-    factCell(view, "duração", formatMs(run.ms), {
+    factCell(view, "duration", formatMs(run.ms), {
       compact,
       onPress: () => openAnalysis(ctx, st, { metric: "ms", focusId: run.id }),
-      help: "abrir a análise de duração com esta execução destacada",
+      help: "open the duration analysis with this run highlighted",
     }),
-    factCell(view, "saída", formatBytes(run.bytesOut), {
+    factCell(view, "output", formatBytes(run.bytesOut), {
       compact,
       onPress: () => openAnalysis(ctx, st, { metric: "bytesOut", focusId: run.id }),
-      help: "abrir a análise de saída com esta execução destacada",
+      help: "open the output analysis with this run highlighted",
     }),
     factCell(view, "status", statusLabel(run), {
       color: statusColor,
@@ -91,9 +91,9 @@ export function factsStrip(view: View, st: PanelState, ctx: WindowContext, run: 
       ...(sid !== "completed"
         ? {
             onPress: () => openAnalysis(ctx, st, { filter: { kind: "status", id: sid }, scope: "filter" }),
-            help: "recortar a análise por este status",
+            help: "slice the analysis by this status",
           }
-        : { help: "execução concluída sem alerta" }),
+        : { help: "run completed with no alert" }),
     }),
   ]
   return ui.row({ w: "full", gap: 6, align: "stretch", wrap: true }, facts)
@@ -131,7 +131,7 @@ export function runPanes(view: View, st: PanelState, ctx: WindowContext, run: Ru
           ui.row({ gap: 8, align: "start" }, [
             ui.icon("warning", { size: 13, color: "status-danger" }),
             ui.col({ gap: 1, grow: 1, minW: 0 }, [
-              ui.text("ERRO NA EXECUÇÃO", { size: 10, mono: true, tracking: 1, color: "status-danger" }),
+              ui.text("RUN ERROR", { size: 10, mono: true, tracking: 1, color: "status-danger" }),
               ui.text(error, { size: TYPE.meta, color: "status-danger", wrap: true }),
             ]),
           ]),
@@ -141,7 +141,7 @@ export function runPanes(view: View, st: PanelState, ctx: WindowContext, run: Ru
       ui.segmented({
         items: [
           { id: "script", label: "Script" },
-          { id: "output", label: "Saída" },
+          { id: "output", label: "Output" },
         ],
         value: active,
         onChange: view.Handler((event: UiEvent) => {
@@ -149,14 +149,14 @@ export function runPanes(view: View, st: PanelState, ctx: WindowContext, run: Ru
         }),
       }),
       ui.spacer(),
-      button(view, st.copied === key ? "copiado" : `copiar ${active === "script" ? "script" : "saída"}`, () => copy(ctx, st, key, content), {
+      button(view, st.copied === key ? "copied" : `copy ${active === "script" ? "script" : "output"}`, () => copy(ctx, st, key, content), {
         icon: "copy",
         variant: "ghost",
       }),
     ]),
     active === "script"
-      ? paneFrame(run.script, "typescript", "script não capturado", false)
-      : paneFrame(run.output, "texto", "saída não capturada", Boolean(error)),
+      ? paneFrame(run.script, "typescript", "script not captured", false)
+      : paneFrame(run.output, "text", "output not captured", Boolean(error)),
   ])
 }
 
@@ -168,7 +168,7 @@ export function renderDetailDialog(
 ): UiNode | null {
   if (!sessionId || !runId) {
     return ui.col({ w: "full", h: "full", center: true, fill: "bg-base" }, [
-      ui.text("nenhuma execução selecionada", { size: TYPE.body, color: "text-weak" }),
+      ui.text("no run selected", { size: TYPE.body, color: "text-weak" }),
     ])
   }
   const st = stateFor(ctx, sessionId)
@@ -177,16 +177,16 @@ export function renderDetailDialog(
     if (!run) {
       return ui.col({ w: "full", h: "full", pad: 16, gap: 8, fill: "bg-base" }, [
         ui.row({ align: "center", gap: 8 }, [
-          ui.text("execução não encontrada", { size: TYPE.title, weight: "semibold", grow: 1 }),
+          ui.text("run not found", { size: TYPE.title, weight: "semibold", grow: 1 }),
           ui.button({
-            text: "Fechar",
+            text: "Close",
             icon: "close",
             variant: "neutral",
             size: "small",
             onPress: view.Handler(() => ctx.GetService("Dialog").Close()),
           }),
         ]),
-        ui.text("atualize o painel e tente de novo.", { size: TYPE.meta, color: "text-weak" }),
+        ui.text("refresh the panel and try again.", { size: TYPE.meta, color: "text-weak" }),
       ])
     }
     const phase = runPhase(run)
@@ -196,18 +196,18 @@ export function renderDetailDialog(
           ui.box({ w: 3, h: 40, radius: 2, fill: phaseColor(phase, view.dark) }),
           ui.col({ gap: 3, grow: 1, minW: 0 }, [
             ui.row({ align: "center", gap: 6 }, [
-              ui.text("DETALHE", { size: 10, weight: "semibold", mono: true, tracking: 2, color: "text-faint" }),
+              ui.text("DETAIL", { size: 10, weight: "semibold", mono: true, tracking: 2, color: "text-faint" }),
               ui.text("·", { size: 10, color: "text-faint" }),
               ui.text(PHASE_LABEL[phase].toUpperCase(), { size: 10, weight: "semibold", mono: true, tracking: 1, color: phaseColor(phase, view.dark) }),
             ]),
             ui.row({ align: "center", gap: 8, wrap: true }, [
-              ui.text(actionLabel(run.label) || "execução", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }),
+              ui.text(actionLabel(run.label) || "run", { size: TYPE.title, weight: "semibold", truncate: true, grow: 1 }),
               statusPill(run),
               ui.text(formatClock(run.created), { size: TYPE.label, mono: true, color: "text-faint" }),
             ]),
           ]),
           ui.button({
-            text: "Fechar",
+            text: "Close",
             icon: "close",
             variant: "neutral",
             size: "small",
@@ -219,13 +219,13 @@ export function renderDetailDialog(
         factsStrip(view, st, ctx, run),
         runPanes(view, st, ctx, run),
         ui.row({ gap: 8, align: "center", wrap: true }, [
-          button(view, "Triagem desta execução", () => openTriage(ctx, st, run.id), { icon: "speech-bubble", variant: "primary" }),
-          button(view, "Métricas da sessão", () => openMetrics(ctx, st), { icon: "window-analytics" }),
-          button(view, "Ver execuções parecidas", () => openAnalysis(ctx, st, { filter: { kind: "phase", id: phase }, scope: "filter" }), {
+          button(view, "Triage this run", () => openTriage(ctx, st, run.id), { icon: "speech-bubble", variant: "primary" }),
+          button(view, "Session metrics", () => openMetrics(ctx, st), { icon: "window-analytics" }),
+          button(view, "View similar runs", () => openAnalysis(ctx, st, { filter: { kind: "phase", id: phase }, scope: "filter" }), {
             icon: "search",
           }),
           ui.spacer(),
-          ui.text(toolsOf(run).join(", ") || "sem ferramenta", { size: 10, mono: true, color: "text-faint", truncate: true }),
+          ui.text(toolsOf(run).join(", ") || "no tools", { size: 10, mono: true, color: "text-faint", truncate: true }),
         ]),
       ]),
     ])

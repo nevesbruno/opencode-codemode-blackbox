@@ -110,7 +110,7 @@ export function md(
         case "rule":
           return ui.divider()
         case "code":
-          return ui.code({ content: block.code, language: block.language || "texto", wrap: true })
+          return ui.code({ content: block.code, language: block.language || "text", wrap: true })
         case "list":
           return ui.col(
             { gap: opts.compact ? 6 : 3, w: "full" },

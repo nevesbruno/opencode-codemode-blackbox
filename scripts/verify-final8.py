@@ -351,10 +351,10 @@ async def test_chart_detail():
             and detail["id"] == point["id"]
             and detail["created"] == point["created"]
             and detail["calls"] == point["calls"]
-            and detail["pager"] == "3 de 24"
+            and detail["pager"] == "3 of 24"
             and abs(point["hitW"] - 24) < 0.2
             and abs(point["hitH"] - 24) < 0.2
-            and point["aria"].endswith(f"{point['calls']} chamadas")
+            and point["aria"].endswith(f"{point['calls']} calls")
             and point["aria"].startswith(detail["hour"])
             and detail["script"] == detail["sourceScript"]
             and detail["output"] == detail["sourceOutput"]
@@ -372,7 +372,7 @@ async def test_chart_detail():
         next_pager = await cdp.eval("document.querySelector('.bb-adv-pager-count')?.textContent")
         await click_sel(cdp, ".bb-adv-pager button:first-of-type")
         prev_pager = await cdp.eval("document.querySelector('.bb-adv-pager-count')?.textContent")
-        check("detail prev next", next_pager == "4 de 24" and prev_pager == "3 de 24", f"next={next_pager} prev={prev_pager}")
+        check("detail prev next", next_pager == "4 of 24" and prev_pager == "3 of 24", f"next={next_pager} prev={prev_pager}")
 
         await cdp.key("Escape", "Escape", 27)
         await asyncio.sleep(0.2)
@@ -385,7 +385,7 @@ async def test_chart_detail():
         await cdp.key("Enter", "Enter", 13)
         await asyncio.sleep(0.3)
         entered_pager = await cdp.eval("document.querySelector('.bb-adv-pager-count')?.textContent")
-        check("chart arrows", back_to_main and active == "2" and entered_pager == "3 de 24", f"active={active} pager={entered_pager}")
+        check("chart arrows", back_to_main and active == "2" and entered_pager == "3 of 24", f"active={active} pager={entered_pager}")
         await cdp.key("Escape", "Escape", 27)
         await asyncio.sleep(0.2)
         first_esc = await cdp.eval("!!document.querySelector('.bb-adv-modal') && !document.querySelector('.bb-adv-detail')")
@@ -458,7 +458,7 @@ async def test_rhythm():
         await cdp.eval("document.querySelector('.bb-adv-run').click()")
         await asyncio.sleep(0.3)
         pager = await cdp.eval("document.querySelector('.bb-adv-pager-count')?.textContent")
-        check("rhythm detail", pager == "1 de 10", f"pager={pager!r}")
+        check("rhythm detail", pager == "1 of 10", f"pager={pager!r}")
     finally:
         await close_page(proc, cdp)
 
