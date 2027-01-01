@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs"
 import { homedir } from "node:os"
-import { basename, join } from "node:path"
+import { basename, isAbsolute, join } from "node:path"
 import { Database } from "bun:sqlite"
 
 /**
@@ -419,7 +419,9 @@ const TOOL_PRIORITY: Record<string, number> = {
 
 export function databasePath(): string {
   const data = process.env.XDG_DATA_HOME?.trim()
-  if (data) return join(data, "opencode", "opencode.db")
+  if (data && isAbsolute(data) && !data.includes("\0") && !data.split(/[\\/]/).includes("..")) {
+    return join(data, "opencode", "opencode.db")
+  }
   return join(homedir(), ".local", "share", "opencode", "opencode.db")
 }
 
