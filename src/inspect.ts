@@ -969,13 +969,13 @@ export function inspectSession(input: {
     db.exec("PRAGMA query_only = ON")
     db.exec("PRAGMA busy_timeout = 2000")
 
-    const cached = resultCache.get(cacheKey)
-    if (cached && Date.now() < cached.expires) {
-      return { ok: true, dbPath, value: cached.value }
-    }
-
     const markerRow = db.query<MarkerRow>(MARKER_SQL).get(input.sessionID, input.sessionID)
     const marker = `${markerRow?.part ?? 0}:${markerRow?.session ?? 0}`
+
+    const cached = resultCache.get(cacheKey)
+    if (cached && Date.now() < cached.expires && cached.marker === marker) {
+      return { ok: true, dbPath, value: cached.value }
+    }
     if (cached && cached.marker === marker) {
       cached.expires = Date.now() + CACHE_TTL
       return { ok: true, dbPath, value: cached.value }
