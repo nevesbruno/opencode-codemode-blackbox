@@ -23,7 +23,7 @@
     "postinstall": "node scripts/link-self.mjs"
   },
   "dependencies": {
-    "@opencode/plugin": "2.6.5"
+    "@opencode/plugin": "2.7.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
