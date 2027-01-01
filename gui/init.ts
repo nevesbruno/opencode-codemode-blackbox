@@ -13,7 +13,7 @@ export default plugin.defineWindow((ctx) => {
   ctx.AddPanel({
     id: "monitor",
     title: "Blackbox",
-    description: "Execuções do Code Mode",
+    description: "Code Mode runs",
     icon: "monitor",
     width: 380,
     pane: "side",
@@ -34,9 +34,9 @@ export default plugin.defineWindow((ctx) => {
   ctx.AddCommand({
     id: "open",
     title: "Blackbox: Code Mode",
-    description: "Abre o painel de execuções do Code Mode",
-    keywords: "blackbox code mode painel execuções rpc",
-    group: "Sessão",
+    description: "Opens the Code Mode runs panel",
+    keywords: "blackbox code mode panel runs rpc",
+    group: "Session",
     section: "session",
     run: () => {
       if (Sessions.Routed()) Layout.OpenPanel("monitor")
@@ -45,7 +45,7 @@ export default plugin.defineWindow((ctx) => {
 
   ctx.AddDialog({
     id: "detail",
-    title: "Detalhe da execução",
+    title: "Run detail",
     size: "large",
     render: (view, props) => renderDetailDialog(view, ctx, props.data?.sessionId, props.data?.runId),
     onDismiss: () => resumeAfterDialog(ctx),
@@ -53,7 +53,7 @@ export default plugin.defineWindow((ctx) => {
 
   ctx.AddDialog({
     id: "metrics",
-    title: "Métricas",
+    title: "Metrics",
     size: "large",
     render: (view, props) => renderMetrics(view, ctx, props.data?.sessionId),
     onDismiss: () => resumeAfterDialog(ctx),
@@ -61,7 +61,7 @@ export default plugin.defineWindow((ctx) => {
 
   ctx.AddDialog({
     id: "triage",
-    title: "Triagem",
+    title: "Triage",
     size: "tall",
     render: (view, props) => renderTriage(view, ctx, props.data?.sessionId),
     onDismiss: () => resumeAfterDialog(ctx),

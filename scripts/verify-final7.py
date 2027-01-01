@@ -123,7 +123,7 @@ METRICS_EXPR = """(() => {
 
 ROWS_EXPR = """(() => {
   const labels = [...document.querySelectorAll('.bb-label')];
-  const bad = labels.filter((el) => /chamadas/.test(el.textContent) || /chamadas/.test(el.closest('.bb-row')?.title || ''));
+  const bad = labels.filter((el) => /calls/.test(el.textContent) || /calls/.test(el.closest('.bb-row')?.title || ''));
   const runs = [...document.querySelectorAll('.bb-run')];
   const pick = (text) => runs.find((run) => run.querySelector('.bb-label')?.textContent === text);
   const two = pick('write · plano-fase4.md');
@@ -179,13 +179,13 @@ def metrics(width, theme):
         and all(item["plus"] == 0 for item in items)
         and all(item["height"] >= 44 for item in items)
         and all(item["haspopup"] == "dialog" for item in items)
-        and all((item["aria"] or "").startswith("Abrir métricas de") for item in items)
+        and all((item["aria"] or "").startswith("Open metrics for") for item in items)
         and sizes.get("exec") == "38.4px"
         and all(sizes.get(key) == "28px" for key in ("one", "average", "output", "errors"))
         and units == ["14px"]
         and subs == ["14px"]
         and data["hint"] is not None
-        and data["hint"]["text"] == "clique para detalhar"
+        and data["hint"]["text"] == "click to detail"
         and data["hint"]["font"] == "14px"
     )
     LINES.append(
@@ -202,9 +202,9 @@ def rows(width, theme):
     ok = (
         data["inAction"] == 0
         and data["twoLines"] == 0
-        and data["twoBadge"] == "2 chamadas"
+        and data["twoBadge"] == "2 calls"
         and data["oneBadge"] is None
-        and data["meta"] == "2 chamadas · 40 B · 2,3 s"
+        and data["meta"] == "2 calls · 40 B · 2,3 s"
         and data["sep"] == "·"
         and "bb-meta-sep" in (data["sepClass"] or "")
         and "bb-badges" in (data["sepPrev"] or "")
@@ -214,7 +214,7 @@ def rows(width, theme):
         check(
             f"rows {width} {theme}",
             ok,
-            f"rows={data['rows']} chamadas_in_action={data['inAction']} two_lines={data['twoLines']} two_badge={data['twoBadge']} one_badge={data['oneBadge']} meta={data['meta']!r} sep={data['sep']!r} prev={data['sepPrev']} next={data['sepNext']}",
+            f"rows={data['rows']} calls_in_action={data['inAction']} two_lines={data['twoLines']} two_badge={data['twoBadge']} one_badge={data['oneBadge']} meta={data['meta']!r} sep={data['sep']!r} prev={data['sepPrev']} next={data['sepNext']}",
         )
     )
 

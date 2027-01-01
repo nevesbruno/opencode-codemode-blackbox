@@ -1,4 +1,4 @@
-const COMPACT_UNITS = ["mil", "mi", "bi", "tri"]
+const COMPACT_UNITS = ["k", "M", "B", "T"]
 
 function group(digits: string): string {
   let out = ""
@@ -59,7 +59,7 @@ export function formatBytes(value: number): string {
 }
 
 export function formatMs(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return "em curso"
+  if (value === null || !Number.isFinite(value)) return "in progress"
   if (value < 1000) return `${plain(Math.round(value))} ms`
   if (value < 60_000) return `${decimal(value / 1000, value < 10_000 ? 1 : 0)} s`
   const minutes = Math.floor(value / 60_000)
@@ -68,7 +68,7 @@ export function formatMs(value: number | null): string {
 }
 
 export function formatMsParts(value: number | null): { number: string; unit: string } {
-  if (value === null || !Number.isFinite(value)) return { number: "em curso", unit: "" }
+  if (value === null || !Number.isFinite(value)) return { number: "in progress", unit: "" }
   const text = formatMs(value)
   const index = text.lastIndexOf(" ")
   if (index < 0) return { number: text, unit: "" }

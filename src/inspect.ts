@@ -4,13 +4,13 @@ import { basename, join } from "node:path"
 import { Database } from "bun:sqlite"
 
 /**
- * Leitura somente leitura do banco do OpenCode.
+ * Read-only reading of the OpenCode database.
  *
- * Regras:
- * - abre o SQLite com `readonly` e `query_only`, sem BEGIN, sem transação;
- * - nunca cria tabela, arquivo de métricas ou cache;
- * - agrega a sessão inteira em SQL, não apenas a página exibida;
- * - devolve o script e a saída inteiros de cada execução para o detalhe do modal.
+ * Rules:
+ * - opens SQLite with `readonly` and `query_only`, no BEGIN, no transaction;
+ * - never creates a table, metrics file or cache;
+ * - aggregates the whole session in SQL, not only the displayed page;
+ * - returns the full script and output of each run for the modal detail.
  */
 
 export function hasLoop(script: string): number {
@@ -894,7 +894,7 @@ function errorFor(row: ExecuteRow): string | null {
   if (row.status === "completed") return null
   const message = string(row.error).trim()
   if (message) return preview(message, 160)
-  if (row.status === "running" || row.status === "pending") return "em execução"
+  if (row.status === "running" || row.status === "pending") return "running"
   return preview(row.status, 80)
 }
 
@@ -956,7 +956,7 @@ export function inspectSession(input: {
     return {
       ok: false,
       dbPath,
-      error: { type: "db_missing", message: "Banco de dados não encontrado.", path: dbPath },
+      error: { type: "db_missing", message: "Database not found.", path: dbPath },
     }
   }
 
@@ -988,7 +988,7 @@ export function inspectSession(input: {
         dbPath,
         error: {
           type: "session_not_found",
-          message: "Sessão não encontrada.",
+          message: "Session not found.",
           sessionID: input.sessionID,
         },
       }
@@ -1004,7 +1004,7 @@ export function inspectSession(input: {
       const aggregate = childTotals.get(child.id)
       return {
         id: child.id,
-        title: string(child.title, "sem título"),
+        title: string(child.title, "untitled"),
         agent: string(child.agent),
         execs: number(aggregate?.execs),
         single: number(aggregate?.single),
@@ -1017,7 +1017,7 @@ export function inspectSession(input: {
     const value: InspectResult = {
       session: {
         id: sessionRow.id,
-        title: string(sessionRow.title, "sem título"),
+        title: string(sessionRow.title, "untitled"),
         agent: string(sessionRow.agent),
         parentID: sessionRow.parent_id ? string(sessionRow.parent_id) : null,
         cost: number(sessionRow.cost),
@@ -1043,7 +1043,7 @@ export function inspectSession(input: {
       dbPath,
       error: {
         type: "db_missing",
-        message: "Banco de dados sem acesso de leitura.",
+        message: "Database has no read access.",
         path: dbPath,
       },
     }
@@ -1059,7 +1059,7 @@ export function readRunDossier(input: { sessionID: string; runID: string; dbPath
     return {
       ok: false,
       dbPath,
-      error: { type: "db_missing", message: "Banco de dados não encontrado.", path: dbPath },
+      error: { type: "db_missing", message: "Database not found.", path: dbPath },
     }
   }
 
@@ -1075,7 +1075,7 @@ export function readRunDossier(input: { sessionID: string; runID: string; dbPath
       return {
         ok: false,
         dbPath,
-        error: { type: "session_not_found", message: "Sessão não encontrada.", sessionID: input.sessionID },
+        error: { type: "session_not_found", message: "Session not found.", sessionID: input.sessionID },
       }
     }
 
@@ -1084,7 +1084,7 @@ export function readRunDossier(input: { sessionID: string; runID: string; dbPath
       return {
         ok: false,
         dbPath,
-        error: { type: "run_not_found", message: "Execução não encontrada.", runID: input.runID },
+        error: { type: "run_not_found", message: "Run not found.", runID: input.runID },
       }
     }
 
@@ -1101,7 +1101,7 @@ export function readRunDossier(input: { sessionID: string; runID: string; dbPath
     const busy = Boolean(db.query<BusyRow>(BUSY_SQL).get(input.sessionID)?.busy)
     const session: InspectSession = {
       id: sessionRow.id,
-      title: string(sessionRow.title, "sem título"),
+      title: string(sessionRow.title, "untitled"),
       agent: string(sessionRow.agent),
       parentID: sessionRow.parent_id ? string(sessionRow.parent_id) : null,
       cost: number(sessionRow.cost),
@@ -1116,7 +1116,7 @@ export function readRunDossier(input: { sessionID: string; runID: string; dbPath
     return {
       ok: false,
       dbPath,
-      error: { type: "db_missing", message: "Banco de dados sem acesso de leitura.", path: dbPath },
+      error: { type: "db_missing", message: "Database has no read access.", path: dbPath },
     }
   } finally {
     db?.close()

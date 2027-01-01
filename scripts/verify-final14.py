@@ -112,18 +112,18 @@ async def open_sheet(cdp):
         " return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()"
     )
     if not point:
-        raise RuntimeError("ponto do run não encontrado")
+        raise RuntimeError("run point not found")
     await cdp.click(point["x"], point["y"])
     await wait_for(cdp, "!!document.querySelector('.bb-adv-bubble')")
     await cdp.eval("document.querySelector('.bb-adv-bubble')?.click()")
     if not await wait_for(cdp, "!!document.querySelector('.bb-adv-sheet')", 5):
-        raise RuntimeError("folha não abriu")
+        raise RuntimeError("sheet did not open")
 
 
 async def ask(cdp):
     await cdp.eval("document.querySelector('.bb-adv-suggestion')?.click()")
     if not await wait_for(cdp, "document.querySelectorAll('.bb-adv-msg').length >= 2", 30):
-        raise RuntimeError("resposta do mock não chegou")
+        raise RuntimeError("mock response did not arrive")
 
 
 async def geometry(cdp):
@@ -193,7 +193,7 @@ async def test_expand():
             and back["left"] == before["left"]
             and back["top"] == before["top"]
         )
-        check("expandir e voltar", ok, f"before={before['w']}x{before['h']} expanded={expanded['w']}x{expanded['h']} back={back['left']},{back['top']}")
+        check("expand and back", ok, f"before={before['w']}x{before['h']} expanded={expanded['w']}x{expanded['h']} back={back['left']},{back['top']}")
     finally:
         await close_page(proc, cdp)
 

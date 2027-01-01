@@ -322,7 +322,7 @@ def gutter_and_overflow():
                 and abs(data["glyphOpacity"] - 0.55) < 0.01
                 and data["glyphBorderWidth"] >= 1
                 and data["haspopup"] == "dialog"
-                and (data["ariaLabel"] or "").startswith("Abrir métricas de")
+                and (data["ariaLabel"] or "").startswith("Open metrics for")
             )
             LINES.append(
                 check(
@@ -459,7 +459,7 @@ def hover_capture():
             and abs(rest["squareOpacity"] - 0.55) < 0.01
             and rest["squareBorderWidth"] >= 1
             and rest["haspopup"] == "dialog"
-            and (rest["ariaLabel"] or "").startswith("Abrir métricas de")
+            and (rest["ariaLabel"] or "").startswith("Open metrics for")
             and hover["tileBorder"] != rest["tileBorder"]
             and "232, 180, 90" in hover["tileBorder"]
             and abs(hover["squareOpacity"] - 1) < 0.01

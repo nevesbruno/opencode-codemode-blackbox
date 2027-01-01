@@ -2,10 +2,10 @@ import { existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-// O resolvedor de plugins locais do SDK resolve `name/subpath` pelo pacote.
-// Sem a auto-referência, `features.rpc` e `features.gui` ficam falsos.
-// Este link mantém `codemode-panel/rpc` e `codemode-panel/gui-experimental`
-// resolvíveis a partir do próprio diretório do plugin.
+// The SDK local plugin resolver resolves `name/subpath` through the package.
+// Without the self-reference, `features.rpc` and `features.gui` are false.
+// This link keeps `codemode-panel/rpc` and `codemode-panel/gui-experimental`
+// resolvable from the plugin own directory.
 const here = dirname(fileURLToPath(import.meta.url))
 const link = join(here, "..", "node_modules", "codemode-panel")
 

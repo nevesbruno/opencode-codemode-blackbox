@@ -1,48 +1,48 @@
-# Migração da GUI do Blackbox
+# Blackbox GUI migration
 
-## Antes e depois
+## Before and after
 
-| Antes | Depois |
+| Before | After |
 | --- | --- |
-| `@opencode/plugin/gui` (Electron) com `Plugin.define` | `@opencode/plugin` 2.6.5 com `plugin.defineWindow` |
-| GUI Solid em `src/gui.tsx` + `src/gui/` compilada por Vite | `gui/` carregada direto pelo desktop, sem build |
-| `dist/gui-experimental.cjs` exportado em `./gui-experimental` | `plugin.toml` na raiz exportado em `./gui-experimental` |
-| CSS injetado por `Style` | nós `ui.*`, tokens semânticos e `ui.hex` para a paleta por fase |
-| `ctx.client.rpc(CodemodePanel)` | `Server.RpcAsync("codemode-panel", método, input)` com `server-rpc` |
-| `ctx.layout.open/state` | serviço `Layout` (`OpenPanel`, `PanelState`) |
+| `@opencode/plugin/gui` (Electron) with `Plugin.define` | `@opencode/plugin` 2.6.5 with `plugin.defineWindow` |
+| Solid GUI in `src/gui.tsx` + `src/gui/` compiled by Vite | `gui/` loaded directly by the desktop, no build |
+| `dist/gui-experimental.cjs` exported at `./gui-experimental` | `plugin.toml` at the root exported at `./gui-experimental` |
+| CSS injected by `Style` | `ui.*` nodes, semantic tokens and `ui.hex` for the per-phase palette |
+| `ctx.client.rpc(CodemodePanel)` | `Server.RpcAsync("codemode-panel", method, input)` with `server-rpc` |
+| `ctx.layout.open/state` | `Layout` service (`OpenPanel`, `PanelState`) |
 | `ctx.system.openExternal` | `System.OpenExternal` |
 | `ctx.sessions.current()` | `Sessions.Routed()` |
-| `Panel`, `Command` | `ctx.AddPanel`, `ctx.AddCommand` (o painel já entra pelo lançador padrão) |
-| Overlay de métricas interno ao painel | `ctx.AddDialog` + `Dialog.Open` |
-| Folha de triagem arrastável dentro do painel | `ctx.AddDialog` do host |
-| Detalhe ocupando o painel | master-detail a partir de 840, inline abaixo da linha no estreito e diálogo modal no botão expandir |
+| `Panel`, `Command` | `ctx.AddPanel`, `ctx.AddCommand` (the panel already enters through the default launcher) |
+| Metrics overlay internal to the panel | `ctx.AddDialog` + `Dialog.Open` |
+| Draggable triage sheet inside the panel | host `ctx.AddDialog` |
+| Detail taking over the panel | master-detail from 840, inline below the row on narrow widths and modal dialog on the expand button |
 
-## Contrato
+## Contract
 
-- GUI: contrato `1.22`, declarado em `plugin.toml` na raiz e validado contra
+- GUI: contract `1.22`, declared in `plugin.toml` at the root and validated against
   `node_modules/@opencode/plugin/gui-experimental/plugin.schema.json`.
-- Servidor: RPC `codemode-panel` inalterado em `src/rpc.ts`.
-- Capabilities: `server-rpc` (chamar inspect e chat). O detalhe usa diálogo modal do host.
-- Store: `panel-ui` guarda filtro e pausa.
+- Server: RPC `codemode-panel` unchanged in `src/rpc.ts`.
+- Capabilities: `server-rpc` (call inspect and chat). The detail uses a host modal dialog.
+- Store: `panel-ui` stores filter and pause.
 
-## O que não foi portado
+## What was not ported
 
-- Arrasto da folha de triagem: o contrato 1.22 deixa posição, foco e descarte do diálogo com o host; não há API para arrastar a folha.
-- Alça de expansão para 92%: substituída pelo tamanho `tall` do diálogo.
-- Limitar a folha ao cabeçalho do overlay: o diálogo é da janela, não do painel.
-- Animação de tween dos números: a árvore declarativa não expõe animação por frame própria; os valores atualizam direto.
-- Preview Vite standalone: não é portável para a árvore declarativa; removido com `vite.config.ts` e `preview/`.
-- Bundle `.cjs`: removido junto com Vite e Solid; o desktop não carrega mais o formato legado.
-- Markdown em HTML: mantido `renderMarkdown` para testes e cópia, mas a GUI usa `parseMarkdown` + nós `ui.rich`/`ui.code`.
+- Triaging sheet drag: contract 1.22 leaves position, focus and disposal of the dialog to the host; there is no API to drag the sheet.
+- Expand handle to 92%: replaced by the dialog `tall` size.
+- Confining the sheet to the overlay header: the dialog belongs to the window, not the panel.
+- Number tween animation: the declarative tree does not expose its own per-frame animation; values update directly.
+- Standalone Vite preview: not portable to the declarative tree; removed with `vite.config.ts` and `preview/`.
+- `.cjs` bundle: removed along with Vite and Solid; the desktop no longer loads the legacy format.
+- Markdown to HTML: `renderMarkdown` is kept for tests and copy, but the GUI uses `parseMarkdown` + `ui.rich`/`ui.code` nodes.
 
-## Recarga
+## Reload
 
-**Settings > Extensions > Plugins > Blackbox > Reload**, ou salvar um arquivo com o
-desktop aberto em `--plugin-hot`. Reiniciar o desktop ou o serviço não é necessário.
+**Settings > Extensions > Plugins > Blackbox > Reload**, or save a file with the
+desktop open in `--plugin-hot`. Restarting the desktop or the service is not required.
 
-## Equivalências que mudaram de nome
+## Equivalences that were renamed
 
-- Região: `PanelSpec.pane = "side"` e `width = 380`.
-- Lista: layout empilhado abaixo de 840 pontos e master-detail a partir de 840.
-- Escala tipográfica: corpo 15, meta 13, rótulo 12, herói 32, secundárias 21, código 14, título 18.
-- Paleta: aço na descoberta, violeta na edição, âmbar na verificação, rosa no erro, neutro no resto.
+- Region: `PanelSpec.pane = "side"` and `width = 380`.
+- List: stacked layout below 840 points and master-detail from 840.
+- Type scale: body 15, meta 13, label 12, hero 32, secondary 21, code 14, title 18.
+- Palette: steel on discovery, violet on edit, amber on verification, pink on error, neutral on the rest.

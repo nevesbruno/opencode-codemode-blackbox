@@ -61,7 +61,7 @@ export function captureInsight(
     try {
       if (statSync(path).size >= maxBytes) renameSync(path, `${path}.1`)
     } catch {
-      // arquivo ainda não existe ou não pôde ser rotacionado
+      // file does not exist yet or could not be rotated
     }
     appendFileSync(path, `${JSON.stringify(record)}\n`)
     return true

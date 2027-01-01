@@ -1,24 +1,24 @@
 # opencode-codemode-blackbox
 
-Painel lateral do OpenCode Desktop para observar o uso do Code Mode por sessão.
+OpenCode Desktop side panel to observe Code Mode usage per session.
 
-- Lê o SQLite em modo somente leitura, sem coletor e sem escrita.
-- Atualiza por evento da sessão e por polling de 2 s enquanto a aba está focada e não pausada.
-- RPC `codemode-panel.inspect`, com script e saída completos para o detalhe.
-- RPC `codemode-panel.chat`, especialista por execução com dossiê readonly e issues.
-- Aba `Blackbox` em `side`, 380 px, com comando e lançador do próprio painel.
+- Reads SQLite in read-only mode, with no collector and no writes.
+- Refreshes on session events and by 2 s polling while the tab is focused and not paused.
+- RPC `codemode-panel.inspect`, with full script and output for the detail view.
+- RPC `codemode-panel.chat`, per-run specialist with a read-only dossier and issues.
+- `Blackbox` tab in `side`, 380 px, with a command and launcher of its own.
 
-## Estrutura
+## Structure
 
-- `src/inspect.ts`: consulta SQLite readonly e agrega a sessão inteira.
-- `src/rpc.ts` e `src/index.ts`: contrato e registro do RPC.
-- `src/chat.ts`, `src/triage.ts`, `src/insights.ts`: especialista, dossiê e captura de insights.
-- `plugin.toml` (raiz) e `gui/init.ts`: GUI plugin no contrato 1.22, carregado direto pelo desktop.
-- `gui/panel.ts`, `gui/metrics.ts`, `gui/detail.ts`, `gui/triage.ts`, `gui/tape.ts`: telas.
-- `gui/lib/`: markdown, formatadores, modelo de métricas, painel de bordo (`home.ts`) e fases (lógica pura, testada).
-- `tests/`: servidor e lógica pura da GUI.
+- `src/inspect.ts`: read-only SQLite queries and whole-session aggregation.
+- `src/rpc.ts` and `src/index.ts`: RPC contract and registration.
+- `src/chat.ts`, `src/triage.ts`, `src/insights.ts`: specialist, dossier and insight capture.
+- `plugin.toml` (root) and `gui/init.ts`: GUI plugin on contract 1.22, loaded directly by the desktop.
+- `gui/panel.ts`, `gui/metrics.ts`, `gui/detail.ts`, `gui/triage.ts`, `gui/tape.ts`: screens.
+- `gui/lib/`: markdown, formatters, metrics model, dashboard (`home.ts`) and phases (pure logic, tested).
+- `tests/`: server and GUI pure logic tests.
 
-## Validação
+## Validation
 
 ```bash
 bun test
@@ -26,111 +26,110 @@ bun run typecheck
 bun run validate:gui
 ```
 
-`typecheck` roda o tsconfig do servidor e o da GUI contra os tipos do contrato
-1.22 em `node_modules/@opencode/plugin/gui-experimental`. `validate:gui` confere
-`plugin.toml` contra `plugin.schema.json`.
+`typecheck` runs the server tsconfig and the GUI tsconfig against the contract
+1.22 types in `node_modules/@opencode/plugin/gui-experimental`. `validate:gui` checks
+`plugin.toml` against `plugin.schema.json`.
 
-## Recarga
+## Reload
 
-Depois de instalar ou alterar a pasta `gui/`, abra
-**Settings > Extensions > Plugins**, encontre `Blackbox` e use **Reload** (ou
-mantenha o desktop com `--plugin-hot` para recarregar ao salvar um arquivo).
-Não é preciso reiniciar o desktop nem o servidor.
+After installing or changing the `gui/` folder, open
+**Settings > Extensions > Plugins**, find `Blackbox` and use **Reload** (or
+keep the desktop running with `--plugin-hot` to reload when a file is saved).
+There is no need to restart the desktop or the server.
 
-## Auto-referência do pacote
+## Package self-reference
 
-O resolvedor de plugin local do SDK usa `name/subpath`. O link
-`node_modules/codemode-panel -> ..` é obrigatório para o host enxergar
-`features.rpc` e `features.gui`. O script `scripts/link-self.mjs` recria o link
-e roda no `postinstall`.
+The SDK local plugin resolver uses `name/subpath`. The link
+`node_modules/codemode-panel -> ..` is required for the host to see
+`features.rpc` and `features.gui`. The `scripts/link-self.mjs` script recreates the link
+and runs on `postinstall`.
 
 ## Home
 
-A aba abre no estilo painel de bordo:
+The tab opens in dashboard style:
 
-- KPIs 2x2: Execuções (total, únicas e share em 1 chamada), Erros (erros, loops e truncadas), Mediana de comandos por execução da sessão inteira (`medianCalls` no SQL) e Máx chamadas da execução com mais chamadas da sessão (`maxCalls` no SQL).
-- Alerta de loops clicável: mostra a execução com mais loops e abre/foca a própria linha, rolando a fita até ela.
-- Gráfico cronológico de duração por fase com barras clicáveis e legenda.
-- Fita recente em lista virtual (`ui.virtualList` + `scrollToIndex`), com filtros todas / 1 chamada / erros, pausar, atualizar e métricas.
-- Detalhe inline no estreito (card abaixo da linha selecionada) e master-detail a partir de 840 px, com abas script/saída, banner de erro, fechar, expandir, métricas e triagem.
-- Subagentes diretos recolhíveis e estados de carregando, pausado, erro de leitura e sessão vazia.
+- 2x2 KPIs: Runs (total, unique and single-call share), Errors (errors, loops and truncated), Median commands per run of the whole session (`medianCalls` in SQL) and Max calls of the run with the most calls in the session (`maxCalls` in SQL).
+- Clickable loop alert: shows the run with the most loops and opens/focuses its row, scrolling the tape to it.
+- Chronological chart of duration by phase with clickable bars and a legend.
+- Recent tape as a virtual list (`ui.virtualList` + `scrollToIndex`), with filters all / 1 call / errors, pause, refresh and metrics.
+- Inline detail on narrow widths (card below the selected row) and master-detail from 840 px, with script/output tabs, error banner, close, expand, metrics and triage.
+- Collapsible direct subagents and loading, paused, read error and empty session states.
 
-## Leitura
+## Reading
 
-`inspect` abre o banco com `{ readonly: true }`, aplica `PRAGMA query_only = ON`
-e fecha a conexão ao fim. Não há `INSERT`, `UPDATE`, `DELETE`, `CREATE` ou
-transação de escrita no código.
+`inspect` opens the database with `{ readonly: true }`, applies `PRAGMA query_only = ON`
+and closes the connection at the end. There is no `INSERT`, `UPDATE`, `DELETE`, `CREATE` or
+write transaction in the code.
 
-## Triagem
+## Triage
 
-No detalhe de uma execução, uma bolha de 52 px com contador abre a folha
-`triagem`, um diálogo do host com botão `Fechar`, mensagem de contexto da
-execução, chips de sugestão sempre disponíveis, cartão de issue com abrir no
-GitHub e copiar, e campo de envio; o especialista lê o dossiê
-do execute: sessão, agente, chamadas, loops, paralelo, gate, bytes, duração,
-status, ferramentas, script de até 4 KB e saída de até 2 KB, sempre com corte
-explícito. O contexto da sessão inclui totais, taxa de chamada única, média e
-faixa da execução.
+In the run detail, a 52 px bubble with a counter opens the `triage` sheet,
+a host dialog with a `Close` button, the run context message, always
+available suggestion chips, an issue card with open on GitHub and copy, and a
+send field; the specialist reads the run dossier: session, agent, calls, loops,
+parallelism, gate, bytes, duration, status, tools, script up to 4 KB and output up to 2 KB,
+always with explicit truncation. The session context includes totals, single-call
+rate, average and range of run.
 
-O especialista responde dúvidas com base no dossiê e, quando o assunto é pedido,
-devolve uma issue com título, corpo markdown e label. O dossiê abre com os fatos
-imutáveis de `chamadas` e `ferramentas`; o prompt proíbe contradizer esses
-números e manda corrigir a pergunta quando ela cita outro valor. O botão
-`abrir issue` usa `System.OpenExternal` para abrir
-`nevesbruno/opencode-codemode-blackbox/issues/new` com a issue pronta, truncada para
-caber em 7 KB. Nenhuma chave é registrada em log.
+The specialist answers questions based on the dossier and, when the subject is a request,
+returns an issue with title, markdown body and label. The dossier opens with the
+immutable facts of `calls` and `tools`; the prompt forbids contradicting those
+numbers and requires correcting the question when it cites another value. The
+`open issue` button uses `System.OpenExternal` to open
+`nevesbruno/opencode-codemode-blackbox/issues/new` with the issue ready, truncated to
+fit in 7 KB. No key is logged.
 
-As respostas passam por um renderizador próprio: `parseMarkdown` separa blocos e
-`parseInline` separa negrito, itálico, código e links, e a GUI monta nós
-`ui.rich`/`ui.code` sem HTML cru. A faixa de fatos logo abaixo do cabeçalho
-mostra chamadas, ferramentas, duração, saída, portão e status lidos do run, com
-cor por fase. A paleta por fase colore filetes, ticks e selos: descobrir em aço,
-alterar em violeta, validar em âmbar, erro em rosa-vermelho e neutro em cinza.
+Responses go through a custom renderer: `parseMarkdown` splits blocks and
+`parseInline` splits bold, italic, code and links, and the GUI builds
+`ui.rich`/`ui.code` nodes without raw HTML. The facts strip right below the header
+shows calls, tools, duration, output, gate and status read from the run, with
+color by phase. The per-phase palette colors lines, ticks and seals: discover in steel,
+modify in violet, validate in amber, error in red-pink and neutral in gray.
 
-## Métricas
+## Metrics
 
-O botão `métricas` abre um diálogo modal do host com quatro abas:
-Resumo (execuções, chamadas, erros, duração, saída, paralelo/gate),
-Gráfico (métrica selecionável entre chamadas, duração e saída, com barras
-clicáveis), Distribuição (buckets 1, 2 a 3, 4 a 10, 11 ou mais) e Execuções.
-Clicar numa barra ou linha abre o drilldown com `voltar para métricas`, fatos,
-abas script/saída e `expandir`.
+The `metrics` button opens a host modal dialog with four tabs:
+Summary (runs, calls, errors, duration, output, parallel/gate),
+Chart (selectable metric among calls, duration and output, with clickable
+bars), Distribution (buckets 1, 2 to 3, 4 to 10, 11 or more) and Runs.
+Clicking a bar or row opens the drilldown with `back to metrics`, facts,
+script/output tabs and `expand`.
 
-O detalhe da execução (botão `expandir`) é um diálogo modal do host com
-cabeçalho, fatos, abas script/saída, ações de métricas/triagem e botão
-`Fechar` ligado a `Dialog.Close`.
+The run detail (`expand` button) is a host modal dialog with a
+header, facts, script/output tabs, metrics/triage actions and a
+`Close` button tied to `Dialog.Close`.
 
-## Seminário
+## Seminar
 
-Cada resposta bem-sucedida do especialista acrescenta uma linha em
-`~/.local/share/opencode/codemode-insights.jsonl`, com sessão, run, pergunta,
-resposta e issue resumida. O arquivo rotaciona para `.1` ao passar de 2 MB e
-falha de escrita não afeta a resposta.
+Each successful specialist response adds a line to
+`~/.local/share/opencode/codemode-insights.jsonl`, with session, run, question,
+answer and summarized issue. The file rotates to `.1` when it exceeds 2 MB and
+a write failure does not affect the response.
 
-`bun scripts/seminar.ts` lê as últimas duas semanas do JSONL e o banco em modo
-somente leitura, compara os últimos 7 dias com os 7 anteriores por agente e grava
-`docs/seminar/AAAA-MM-DD.md`. Sem insights, a análise cai para os scripts do
-banco. O relatório é sugestão e não altera contrato, guard nem config.
+`bun scripts/seminar.ts` reads the last two weeks from the JSONL and the database in
+read-only mode, compares the last 7 days with the previous 7 by agent and writes
+`docs/seminar/YYYY-MM-DD.md`. With no insights, the analysis falls back to database scripts.
+The report is a suggestion and does not change contract, guard or config.
 
-A conversa fica presa à execução: reabrir mantém o histórico e trocar de execução
-limpa a conversa. O cliente mantém o resumo e as 8 mensagens mais recentes, e o
-servidor resume o excedente quando o histórico passa de 12 mensagens.
+The conversation stays tied to the run: reopening keeps the history and switching runs
+clears the conversation. The client keeps the summary and the 8 most recent messages, and the
+server summarizes the overflow when the history exceeds 12 messages.
 
 
-## Documentação do código
+## Code documentation
 
-- `README.md` (seção Estrutura): mapa dos módulos de servidor, GUI e testes.
-- [`docs/gui-migration.md`](docs/gui-migration.md): migração da GUI e contrato do plugin.
-- [`docs/harness-log.md`](docs/harness-log.md): registro de decisões e execuções do harness.
+- `README.md` (Structure section): map of server, GUI and test modules.
+- [`docs/gui-migration.md`](docs/gui-migration.md): GUI migration and plugin contract.
+- [`docs/harness-log.md`](docs/harness-log.md): record of harness decisions and runs.
 
-O processo de colaboração exige escrita de documentação: toda mudança de
-comportamento ou API atualiza `README.md`, `docs/` e `CHANGELOG.md` no mesmo PR.
+The collaboration process requires documentation: every behavior or API
+change updates `README.md`, `docs/` and `CHANGELOG.md` in the same PR.
 
-## Colaboração
+## Contributing
 
-Contribuições seguem o [CONTRIBUTING.md](CONTRIBUTING.md) e o
-[código de conduta](https://www.contributor-covenant.org/pt-br/version/2/1/code_of_conduct/).
+Contributions follow [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](https://www.contributor-covenant.org/version/2/1/code_of_conduct/).
 
-## Licença
+## License
 
-Projeto sob a [licença MIT](LICENSE). Copyright (c) 2026 Bruno Neves.
+Project under the [MIT license](LICENSE). Copyright (c) 2026 Bruno Neves.
