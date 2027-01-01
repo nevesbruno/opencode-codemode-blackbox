@@ -64,13 +64,15 @@ export function captureInsight(
     } catch (error) {
       const code = (error as { code?: string } | null)?.code
       if (code !== "ENOENT") {
-        ;(options.onError ?? console.error)("captureInsight: falha ao rotacionar insights", error)
+        if (options.onError) options.onError(error)
+        else console.error("captureInsight: falha ao rotacionar insights", error)
       }
     }
     appendFileSync(path, `${JSON.stringify(record)}\n`)
     return true
   } catch (error) {
-    ;(options.onError ?? console.error)("captureInsight: falha ao gravar insight", error)
+    if (options.onError) options.onError(error)
+    else console.error("captureInsight: falha ao gravar insight", error)
     return false
   }
 }
